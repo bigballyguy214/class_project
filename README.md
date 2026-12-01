@@ -1,11 +1,9 @@
 # Nightlife Autopilot — Group 7
 
-Flask app with one HTML page. Input preferences, get a sorted list of recommended establishments from [Litwee/Model](https://github.com/Litwee/Model) (predicted rating ≥ 7). Fitting stays in that repository.
+Flask app with one HTML page. Input preferences, get a sorted list of venues scored by [Litwee/Model](https://github.com/Litwee/Model). Fitting stays in that repository. Venue rows come from the Railway Postgres `Project` database.
 
 ```bash
-export DATABASE_URL=postgresql://localhost:5432/v1_model
-python3 seed.py
 python3 app.py
 ```
 
-Open http://localhost:8000.
+Requires `DATABASE_URL` pointing at that database. Open http://localhost:8000.
