@@ -1,8 +1,11 @@
 import os
 
 import psycopg
+from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, render_template, request
 from psycopg.rows import dict_row
+
+load_dotenv()
 
 app = Flask(__name__)
 
