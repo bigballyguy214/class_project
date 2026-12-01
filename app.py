@@ -1,113 +1,134 @@
-import math
+import json
 import os
+from pathlib import Path
 
+import psycopg
 from flask import Flask, abort, jsonify, render_template, request
+from psycopg.rows import dict_row
+
+ROOT = Path(__file__).resolve().parent
+FEATURES = json.loads((ROOT / "data" / "venue_features.json").read_text())
 
 app = Flask(__name__)
 
-# Fitted v1 OLS on log(1 + Yelp review count). Training stays in the model repository.
-INTERCEPT = 4.0156
-THRESHOLD_REVIEWS = 233.0
+# Fitted coefficients from https://github.com/Litwee/Model. No fitting here.
+INTERCEPT = 7.013277866520579
 WEIGHTS = {
-    "price_cheap": -0.7410,
-    "price_high": 0.1307,
-    "noise_quiet": -0.6327,
-    "noise_loud": -0.0196,
-    "noise_very_loud": -0.2499,
-    "music_dj": 0.0270,
-    "music_live": -0.0769,
-    "music_karaoke": -0.3178,
-    "music_jukebox": 0.2571,
-    "good_for_dancing": 0.0301,
-    "happy_hour": 0.2125,
-    "closes_late_weekend": -0.2134,
-    "good_for_groups": 0.3429,
-    "outdoor_seating": 0.3836,
-    "has_tv": -0.4636,
-    "serves_food": 0.7614,
-    "cocktail_bar": 0.2168,
-    "dive_bar": 0.0447,
-    "sports_bar": -0.3770,
-    "wine_bar": 0.0804,
-    "pub": -0.1199,
-    "lounge": -0.1917,
-    "dance_club": 0.1686,
-    "beer_bar": 0.1896,
-    "music_venue": 0.3685,
+    "genre_match": 1.4596300155085238,
+    "vibe_match": 0.9800261658270312,
+    "size_match": 0.605295879851897,
+    "over_budget": -0.6947616029992435,
+    "crowd_age_gap": -0.08139775691237831,
+    "different_borough": -0.34877716167238765,
+    "wait_over_limit_min": -0.0358087692444455,
 }
 
-YES_NO = ("0", "1")
-PRICE_LEVELS = ("1", "2", "3")
-NOISE_LEVELS = ("average", "quiet", "loud", "very_loud")
-BAR_TYPES = (
-    "cocktail_bar",
-    "dive_bar",
-    "sports_bar",
-    "wine_bar",
-    "pub",
-    "lounge",
-    "dance_club",
-    "beer_bar",
-    "music_venue",
-)
-FLAGS = (
-    "music_dj",
-    "music_live",
-    "music_karaoke",
-    "music_jukebox",
-    "good_for_dancing",
-    "happy_hour",
-    "closes_late_weekend",
-    "good_for_groups",
-    "outdoor_seating",
-    "has_tv",
-    "serves_food",
-)
+BUDGET_TIER = {
+    "Under $40": 1,
+    "$40-80": 2,
+    "$80-150": 3,
+    "$150+": 4,
+}
+
+CHOICES = {
+    "age": list(range(21, 63)),
+    "home_borough": [
+        "Manhattan",
+        "Brooklyn",
+        "Queens",
+        "Bronx",
+        "Staten Island",
+        "NJ / outside NYC",
+    ],
+    "primary_genre_pref": [
+        "Hip-Hop/R&B",
+        "House/Techno",
+        "EDM/Top 40",
+        "Latin/Reggaeton",
+        "Indie/Alternative",
+        "Pop/Throwbacks",
+        "Disco/Funk",
+        "Afrobeats/Dancehall",
+        "Jazz/Soul",
+    ],
+    "preferred_vibe": [
+        "High-energy dance floor",
+        "Chill lounge",
+        "Live music/performance",
+        "Underground/experimental",
+    ],
+    "crowd_size_pref": [
+        "Intimate (under 150)",
+        "Medium (150-500)",
+        "Packed (500+)",
+    ],
+    "nightly_budget": ["Under $40", "$40-80", "$80-150", "$150+"],
+    "max_line_wait_min": [10, 20, 30, 45, 60],
+}
 
 
-def flag(name):
-    value = request.args.get(name, "0")
-    if value not in YES_NO:
-        abort(400, f"Invalid {name}")
-    return int(value)
+def user_from_request():
+    user = {
+        "age": request.args.get("age", type=int),
+        "home_borough": request.args.get("home_borough"),
+        "primary_genre_pref": request.args.get("primary_genre_pref"),
+        "preferred_vibe": request.args.get("preferred_vibe"),
+        "crowd_size_pref": request.args.get("crowd_size_pref"),
+        "nightly_budget": request.args.get("nightly_budget"),
+        "max_line_wait_min": request.args.get("max_line_wait_min", type=int),
+    }
+    for key, allowed in CHOICES.items():
+        if user[key] not in allowed:
+            abort(400, f"Invalid {key}")
+    return user
 
 
-def features_from_request():
-    price = request.args.get("price")
-    noise = request.args.get("noise")
-    if price not in PRICE_LEVELS or noise not in NOISE_LEVELS:
-        abort(400, "Invalid price or noise")
-    features = {name: 0.0 for name in WEIGHTS}
-    features["price_cheap"] = float(price == "1")
-    features["price_high"] = float(price == "3")
-    features["noise_quiet"] = float(noise == "quiet")
-    features["noise_loud"] = float(noise == "loud")
-    features["noise_very_loud"] = float(noise == "very_loud")
-    for name in FLAGS:
-        features[name] = float(flag(name))
-    for name in BAR_TYPES:
-        features[name] = float(flag(name))
-    return features
+def features_for(venue, user):
+    return {
+        "genre_match": int(venue["primary_genre"] == user["primary_genre_pref"]),
+        "vibe_match": int(venue["vibe"] == user["preferred_vibe"]),
+        "size_match": int(venue["capacity_band"] == user["crowd_size_pref"]),
+        "over_budget": max(0, int(venue["price_tier"]) - BUDGET_TIER[user["nightly_budget"]]),
+        "crowd_age_gap": abs(float(user["age"]) - float(venue["crowd_avg_age"])),
+        "different_borough": int(venue["borough"] != user["home_borough"]),
+        "wait_over_limit_min": max(0.0, float(venue["wait_minutes"]) - float(user["max_line_wait_min"])),
+    }
 
 
 def predict(features):
-    log_reviews = INTERCEPT + sum(WEIGHTS[name] * features[name] for name in WEIGHTS)
-    reviews = max(math.expm1(log_reviews), 0.0)
-    return {
-        "predicted_reviews": round(reviews, 1),
-        "scout_bounty": reviews >= THRESHOLD_REVIEWS,
-        "threshold_reviews": THRESHOLD_REVIEWS,
-    }
+    score = INTERCEPT + sum(WEIGHTS[name] * float(features[name]) for name in WEIGHTS)
+    return {"score": score, "recommend": score >= 7}
 
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", choices=CHOICES)
 
 
-@app.get("/predict")
-def predict_route():
-    return jsonify(predict(features_from_request()))
+@app.get("/venues")
+def venues():
+    user = user_from_request()
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
+        rows = connection.execute("SELECT osm_id, name, amenity FROM venues").fetchall()
+
+    ranked = []
+    for row in rows:
+        venue = FEATURES.get(row["osm_id"])
+        if not venue:
+            continue
+        prediction = predict(features_for(venue, user))
+        if not prediction["recommend"]:
+            continue
+        ranked.append(
+            {
+                "name": row["name"],
+                "amenity": row["amenity"],
+                "score": round(prediction["score"], 2),
+                "recommend": "yes",
+            }
+        )
+    ranked.sort(key=lambda item: item["score"], reverse=True)
+    return jsonify(ranked)
 
 
 if __name__ == "__main__":
