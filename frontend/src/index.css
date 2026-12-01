@@ -34,3 +34,37 @@ td {
   padding: 0.35rem 0.5rem;
   border-bottom: 1px solid #ddd;
 }
+
+.venue-type {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.type-bar {
+  background: #fde68a;
+  color: #92400e;
+}
+
+.type-pub {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.type-nightclub {
+  background: #e9d5ff;
+  color: #6b21a8;
+}
+
+.type-biergarten {
+  background: #fed7aa;
+  color: #9a3412;
+}
+
+.type-other {
+  background: #e5e7eb;
+  color: #374151;
+}

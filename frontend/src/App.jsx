@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { CHOICES } from "./choices";
 
+const TYPE_CLASS = {
+  bar: "type-bar",
+  pub: "type-pub",
+  nightclub: "type-nightclub",
+  biergarten: "type-biergarten",
+};
+
 const FIELDS = [
   { name: "age", label: "How old are you?", options: CHOICES.age },
   { name: "home_borough", label: "Where do you live?", options: CHOICES.home_borough },
@@ -73,7 +80,11 @@ export default function App() {
             {venues.map((row) => (
               <tr key={row.name}>
                 <td>{row.name}</td>
-                <td>{row.amenity}</td>
+                <td>
+                  <span className={`venue-type ${TYPE_CLASS[row.amenity] || "type-other"}`}>
+                    {row.amenity}
+                  </span>
+                </td>
                 <td>{row.score.toFixed(2)}</td>
                 <td>{row.recommend}</td>
               </tr>
