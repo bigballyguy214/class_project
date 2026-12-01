@@ -1,6 +1,6 @@
 # Nightlife Autopilot — Group 7
 
-Flask app with one HTML page. It loads three rows from the `venues` table.
+Flask app with one HTML page. The page takes tonight’s preferences and shows venues the v1 model recommends (predicted rating ≥ 7). Fitting stays in the model repository.
 
 ```bash
 export DATABASE_URL=postgresql://localhost:5432/v1_model
