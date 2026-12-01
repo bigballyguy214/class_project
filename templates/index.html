@@ -1,85 +1,68 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Venues</title>
+<title>Bar popularity</title>
 <style>
   body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; }
-  form { display: grid; gap: 0.75rem; margin-bottom: 1.5rem; }
+  form { display: grid; gap: 0.7rem; }
   label { display: grid; gap: 0.3rem; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #ddd; }
+  #out { margin-top: 1.5rem; }
 </style>
-<form id="prefs">
-  <label>How old are you?
-    <select name="age" required>
+<p>Describe a bar. The v1 model predicts Yelp reviews and whether to pay a Scout bounty (predicted reviews ≥ 233).</p>
+<form id="bar">
+  <label>Price
+    <select name="price" required>
       <option value="" selected disabled>Select</option>
-      {% for age in choices.age %}<option value="{{ age }}">{{ age }}</option>{% endfor %}
+      <option value="1">$</option>
+      <option value="2">$$</option>
+      <option value="3">$$$+</option>
     </select>
   </label>
-  <label>Where do you live?
-    <select name="home_borough" required>
+  <label>Noise
+    <select name="noise" required>
       <option value="" selected disabled>Select</option>
-      {% for borough in choices.home_borough %}<option value="{{ borough }}">{{ borough }}</option>{% endfor %}
+      <option value="quiet">Quiet</option>
+      <option value="average">Average</option>
+      <option value="loud">Loud</option>
+      <option value="very_loud">Very loud</option>
     </select>
   </label>
-  <label>What music do you want tonight?
-    <select name="primary_genre_pref" required>
-      <option value="" selected disabled>Select</option>
-      {% for genre in choices.primary_genre_pref %}<option value="{{ genre }}">{{ genre }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>What vibe are you looking for?
-    <select name="preferred_vibe" required>
-      <option value="" selected disabled>Select</option>
-      {% for vibe in choices.preferred_vibe %}<option value="{{ vibe }}">{{ vibe }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>What crowd size do you prefer?
-    <select name="crowd_size_pref" required>
-      <option value="" selected disabled>Select</option>
-      {% for size in choices.crowd_size_pref %}<option value="{{ size }}">{{ size }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>What’s your nightly budget?
-    <select name="nightly_budget" required>
-      <option value="" selected disabled>Select</option>
-      {% for budget in choices.nightly_budget %}<option value="{{ budget }}">{{ budget }}</option>{% endfor %}
-    </select>
-  </label>
-  <label>How long will you wait in line?
-    <select name="max_line_wait_min" required>
-      <option value="" selected disabled>Select</option>
-      {% for wait in choices.max_line_wait_min %}<option value="{{ wait }}">{{ wait }} minutes</option>{% endfor %}
-    </select>
-  </label>
-  <button type="submit">Recommend</button>
+  <label>DJ <select name="music_dj"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Live music <select name="music_live"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Karaoke <select name="music_karaoke"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Jukebox <select name="music_jukebox"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Good for dancing <select name="good_for_dancing"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Happy hour <select name="happy_hour"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Closes at or after 1am Fri/Sat <select name="closes_late_weekend"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Good for groups <select name="good_for_groups"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Outdoor seating <select name="outdoor_seating"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Has TVs <select name="has_tv"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Serves food <select name="serves_food"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Cocktail bar <select name="cocktail_bar"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Dive bar <select name="dive_bar"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Sports bar <select name="sports_bar"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Wine bar <select name="wine_bar"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Pub <select name="pub"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Lounge <select name="lounge"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Dance club <select name="dance_club"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Beer bar <select name="beer_bar"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <label>Music venue <select name="music_venue"><option value="0">No</option><option value="1">Yes</option></select></label>
+  <button type="submit">Predict</button>
 </form>
-<p id="empty" hidden>No venues to recommend.</p>
-<table id="table" hidden>
-  <thead><tr><th>Name</th><th>Type</th><th>Score</th><th>Recommend</th></tr></thead>
-  <tbody id="venues"></tbody>
-</table>
+<div id="out" hidden>
+  <p>Predicted reviews: <strong id="reviews"></strong></p>
+  <p>Scout bounty: <strong id="bounty"></strong></p>
+</div>
 <script>
-const form = document.getElementById("prefs");
-const empty = document.getElementById("empty");
-const table = document.getElementById("table");
-const body = document.getElementById("venues");
-form.addEventListener("submit", async (event) => {
+document.getElementById("bar").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const rows = await fetch("/venues?" + new URLSearchParams(new FormData(form))).then(response => {
-    if (!response.ok) throw new Error("Could not score venues");
+  const result = await fetch("/predict?" + new URLSearchParams(new FormData(event.target))).then(response => {
+    if (!response.ok) throw new Error("Could not score bar");
     return response.json();
   });
-  body.replaceChildren();
-  for (const row of rows) {
-    const tr = body.insertRow();
-    tr.insertCell().textContent = row.name;
-    tr.insertCell().textContent = row.amenity;
-    tr.insertCell().textContent = row.score.toFixed(2);
-    tr.insertCell().textContent = row.recommend;
-  }
-  empty.hidden = rows.length > 0;
-  table.hidden = rows.length === 0;
+  document.getElementById("reviews").textContent = result.predicted_reviews;
+  document.getElementById("bounty").textContent = result.scout_bounty ? "pay bounty" : "do not pay bounty";
+  document.getElementById("out").hidden = false;
 });
 </script>
 </html>
