@@ -6,4 +6,4 @@ Flask app with one HTML page. Input preferences, get a sorted list of venues sco
 python3 app.py
 ```
 
-Set `DATABASE_URL` in a local `.env` file (gitignored). Do not commit it. Open http://localhost:8000.
+Set `DATABASE_URL` in a local `.env` file (gitignored). Open http://localhost:8000.
