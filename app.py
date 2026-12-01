@@ -1,13 +1,8 @@
-import json
 import os
-from pathlib import Path
 
 import psycopg
 from flask import Flask, abort, jsonify, render_template, request
 from psycopg.rows import dict_row
-
-ROOT = Path(__file__).resolve().parent
-FEATURES = json.loads((ROOT / "data" / "venue_features.json").read_text())
 
 app = Flask(__name__)
 
@@ -105,26 +100,32 @@ def index():
     return render_template("index.html", choices=CHOICES)
 
 
+def db():
+    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, connect_timeout=15)
+
+
 @app.get("/venues")
 def venues():
     user = user_from_request()
-    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
-        rows = connection.execute("SELECT osm_id, name, amenity FROM venues").fetchall()
+    with db() as connection:
+        rows = connection.execute(
+            """
+            SELECT v.name, v.amenity, f.borough, f.primary_genre, f.vibe,
+                   f.capacity_band, f.price_tier, f.crowd_avg_age, f.wait_minutes
+            FROM venues v
+            JOIN venue_features f USING (osm_id)
+            """
+        ).fetchall()
 
     ranked = []
     for row in rows:
-        venue = FEATURES.get(row["osm_id"])
-        if not venue:
-            continue
-        prediction = predict(features_for(venue, user))
-        if not prediction["recommend"]:
-            continue
+        prediction = predict(features_for(row, user))
         ranked.append(
             {
                 "name": row["name"],
                 "amenity": row["amenity"],
                 "score": round(prediction["score"], 2),
-                "recommend": "yes",
+                "recommend": "yes" if prediction["recommend"] else "no",
             }
         )
     ranked.sort(key=lambda item: item["score"], reverse=True)
