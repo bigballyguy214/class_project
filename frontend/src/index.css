@@ -17,6 +17,12 @@ label {
   gap: 0.3rem;
 }
 
+select {
+  font-size: 1.1rem;
+  padding: 0.6rem 0.75rem;
+  min-height: 2.75rem;
+}
+
 table {
   border-collapse: collapse;
   width: 100%;
