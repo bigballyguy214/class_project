@@ -2,10 +2,12 @@ import os
 
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, render_template, request
+from flask import Flask, abort, jsonify, request, send_from_directory
 from psycopg.rows import dict_row
 
 load_dotenv()
+
+DIST = os.path.join(os.path.dirname(__file__), "frontend", "dist")
 
 app = Flask(__name__)
 
@@ -100,7 +102,7 @@ def predict(features):
 
 @app.get("/")
 def index():
-    return render_template("index.html", choices=CHOICES)
+    return send_from_directory(DIST, "index.html")
 
 
 def db():
@@ -108,6 +110,7 @@ def db():
 
 
 @app.get("/venues")
+@app.get("/api/venues")
 def venues():
     user = user_from_request()
     with db() as connection:
@@ -133,6 +136,14 @@ def venues():
         )
     ranked.sort(key=lambda item: item["score"], reverse=True)
     return jsonify(ranked)
+
+
+@app.get("/<path:path>")
+def frontend_assets(path):
+    file_path = os.path.join(DIST, path)
+    if os.path.isfile(file_path):
+        return send_from_directory(DIST, path)
+    abort(404)
 
 
 if __name__ == "__main__":

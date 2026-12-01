@@ -1,6 +1,6 @@
 # Nightlife Autopilot — Group 7
 
-Flask app with one HTML page. Enter tonight’s preferences and get every venue scored by the fitted [Litwee/Model](https://github.com/Litwee/Model) / [V1_model](https://github.com/bigballyguy214/V1_model) coefficients. Recommend if predicted rating **≥ 7**. Fitting stays in the model repo. Venue rows come from the Railway Postgres `Project` database.
+Flask API plus a React (Vite) frontend. Enter tonight’s preferences and get every venue scored by the fitted [Litwee/Model](https://github.com/Litwee/Model) / [V1_model](https://github.com/bigballyguy214/V1_model) coefficients. Recommend if predicted rating **≥ 7**. Fitting stays in the model repo. Venue rows come from the Railway Postgres `Project` database.
 
 Live: https://app-production-421d9b9a.up.railway.app
 
@@ -22,14 +22,24 @@ Create a local `.env` (gitignored) with the Railway database URL. Ask a teammate
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/Project
 ```
 
-## Run
+## Run locally
+
+Use two terminals.
+
+Backend:
 
 ```bash
 python3 app.py
 ```
 
-Open http://localhost:8000, fill the form, and click Recommend.
-Stop the server with `Ctrl+C`.
+Frontend:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Open the Vite URL (http://localhost:5173), fill the form, and click Recommend. Vite proxies `/api` to the Flask app on port 8000.
+Stop each server with `Ctrl+C`.
 
 ## Deploy
 

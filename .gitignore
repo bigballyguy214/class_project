@@ -4,3 +4,5 @@ __pycache__/
 local.db
 .env
 .DS_Store
+node_modules/
+frontend/dist/

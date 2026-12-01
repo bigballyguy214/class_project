@@ -1,0 +1,31 @@
+export const CHOICES = {
+  age: Array.from({ length: 42 }, (_, i) => 21 + i),
+  home_borough: [
+    "Manhattan",
+    "Brooklyn",
+    "Queens",
+    "Bronx",
+    "Staten Island",
+    "NJ / outside NYC",
+  ],
+  primary_genre_pref: [
+    "Hip-Hop/R&B",
+    "House/Techno",
+    "EDM/Top 40",
+    "Latin/Reggaeton",
+    "Indie/Alternative",
+    "Pop/Throwbacks",
+    "Disco/Funk",
+    "Afrobeats/Dancehall",
+    "Jazz/Soul",
+  ],
+  preferred_vibe: [
+    "High-energy dance floor",
+    "Chill lounge",
+    "Live music/performance",
+    "Underground/experimental",
+  ],
+  crowd_size_pref: ["Intimate (under 150)", "Medium (150-500)", "Packed (500+)"],
+  nightly_budget: ["Under $40", "$40-80", "$80-150", "$150+"],
+  max_line_wait_min: [10, 20, 30, 45, 60],
+};
