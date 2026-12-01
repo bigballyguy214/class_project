@@ -29,6 +29,7 @@ python3 app.py
 ```
 
 Open http://localhost:8000, fill the form, and click Recommend.
+Stop the server with `Ctrl+C`.
 
 ## Deploy
 
