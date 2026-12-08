@@ -2,6 +2,7 @@
 from flask import Blueprint, abort, jsonify, request
 
 import db
+import hours
 import model
 import prefs
 
@@ -46,6 +47,8 @@ def read_filters(venues):
     price = number_arg("price", None, 1, 4)
     if price:
         filters["price_tier"] = price
+    if request.args.get("open") not in (None, "", "1"):
+        abort(400, "Invalid open")
     return filters
 
 
@@ -71,13 +74,19 @@ def browse():
     if sort == "match" and not user:
         abort(400, "Sorting by match needs your preferences")
 
+    day = hours.tonight_day()
+    only_open = request.args.get("open") == "1"  # only venues whose hours say they are open tonight
     items = []
     for venue in venues:
         if venue["closed"] or q not in (venue["name"] or "").lower():
             continue
         if any(venue[key] != value for key, value in filters.items()):
             continue
+        open_tonight, tonight_hours = hours.tonight(venue, day)
+        if only_open and open_tonight is not True:
+            continue
         item = {field: venue[field] for field in CARD_FIELDS}
+        item["open_tonight"], item["tonight_hours"] = open_tonight, tonight_hours
         match = model.score_venue(venue, user) if user else None
         item["score"] = match["score"] if match else None
         item["recommend"] = ("yes" if match["recommend"] else "no") if match else None

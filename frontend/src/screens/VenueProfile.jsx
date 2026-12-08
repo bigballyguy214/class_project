@@ -38,9 +38,6 @@ function mapsUrl(venue) {
   return `${base}${venue.lat},${venue.lon}`;
 }
 
-function todayName() {
-  return new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" }).toLowerCase();
-}
 
 function ratingText(venue) {
   if (!venue.google_rating) return "";
@@ -69,9 +66,8 @@ function Fact({ label, children }) {
   );
 }
 
-function Facts({ venue }) {
+function Facts({ venue, today }) {
   const [weekOpen, setWeekOpen] = useState(false);
-  const today = todayName();
   const types = (venue.google_types || []).slice(0, 3).join(", ");
   return (
     <div className="card">
@@ -165,7 +161,7 @@ export default function VenueProfile({ params }) {
     return <div className="screen vp"><VenueSkeleton /></div>;
   }
 
-  const { venue, match } = data;
+  const { venue, match, tonight } = data;
   const subtitle = [titleCase(venue.amenity), venue.borough].filter(Boolean).join(" · ");
   return (
     <div className="screen vp stack">
@@ -176,6 +172,9 @@ export default function VenueProfile({ params }) {
         <div>
           <h1 className="page-title">{venue.name}</h1>
           {subtitle && <p className="meta">{subtitle}</p>}
+          {!venue.closed && tonight.label && (
+            <p className={`vp-tonight ${tonight.open ? "hours-open" : "hours-closed"}`}>{tonight.label}</p>
+          )}
         </div>
         {match && <ScoreBadge score={match.score} size="lg" />}
       </header>
@@ -185,7 +184,7 @@ export default function VenueProfile({ params }) {
           <FitCard match={match} />
           <VenueLive osmId={venue.osm_id} />
         </div>
-        <Facts venue={venue} />
+        <Facts venue={venue} today={tonight.day} />
       </div>
       <div className="sticky-actions">
         <a className="button button-primary" href={mapsUrl(venue)} target="_blank" rel="noopener noreferrer">

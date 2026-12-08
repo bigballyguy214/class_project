@@ -147,9 +147,10 @@ export default function Browse({ params }) {
             key={key}
             type="button"
             className={`chip ${filters[key] ? "chip-on" : ""}`}
-            aria-haspopup="dialog"
-            aria-label={`${name}: ${filters[key] ? valueLabel(key, filters[key]) : "any"}`}
-            onClick={() => sheet.show(key)}
+            aria-haspopup={key === "open" ? undefined : "dialog"}
+            aria-pressed={key === "open" ? Boolean(filters.open) : undefined}
+            aria-label={key === "open" ? name : `${name}: ${filters[key] ? valueLabel(key, filters[key]) : "any"}`}
+            onClick={() => (key === "open" ? update({ open: filters.open ? "" : "1" }) : sheet.show(key))}
           >
             {filters[key] ? valueLabel(key, filters[key]) : name}
           </button>

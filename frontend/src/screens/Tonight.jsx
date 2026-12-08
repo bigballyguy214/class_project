@@ -30,6 +30,7 @@ const noiseWord = (text) => text.split(",")[0].replace(/ noise$/i, "");
 // Only facts that exist. A missing fact is left out, never shown as "null".
 function factsFor(venue) {
   const facts = [];
+  if (venue.tonight_hours) facts.push(["Tonight", venue.tonight_hours.replace(/^Open until /, "Until ")]);
   if (venue.google_rating) {
     const count = venue.google_review_count ? ` (${venue.google_review_count.toLocaleString()})` : "";
     facts.push(["Google rating", `${venue.google_rating.toFixed(1)}${count}`]);
@@ -38,7 +39,7 @@ function factsFor(venue) {
     facts.push(["Typical wait", venue.wait_minutes < 3 ? "No line" : `~${Math.round(venue.wait_minutes)} min`]);
   }
   if (venue.noise_level) facts.push(["Noise", noiseWord(venue.noise_level)]);
-  return facts;
+  return facts.slice(0, 3); // one row on a phone
 }
 
 // Without the Google place id we search by name and borough.

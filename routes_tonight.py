@@ -2,6 +2,7 @@
 from flask import Blueprint, abort, jsonify, request
 
 import db
+import hours
 import model
 import prefs
 
@@ -14,9 +15,11 @@ CARD_FIELDS = (
 )
 
 
-def card(venue, user):
-    """One venue as the frontend shows it in a list. Scores are filled in when we know the user."""
+def card(venue, user, day):
+    """One venue as the frontend shows it in a list. Scores are filled in when we know the user.
+    `day` is tonight's weekday (hours.tonight_day()), used for "Open until 2 AM" or "Closed tonight"."""
     item = {field: venue[field] for field in CARD_FIELDS}
+    item["open_tonight"], item["tonight_hours"] = hours.tonight(venue, day)
     match = model.score_venue(venue, user) if user else None
     item["score"] = match["score"] if match else None
     item["recommend"] = ("yes" if match["recommend"] else "no") if match else None
@@ -29,10 +32,13 @@ def card(venue, user):
 @bp.get("/api/venues")
 def venues():
     user = prefs.user_from_request()
-    ranked = [card(venue, user) for venue in db.all_venues() if not venue["closed"]]
+    day = hours.tonight_day()
+    ranked = [card(venue, user, day) for venue in db.all_venues() if not venue["closed"]]
     ranked.sort(key=lambda item: item["score"], reverse=True)
     if request.args.get("fit") == "1":
-        # Tonight's pick: keep only venues that fit the user's picks, unless none do
+        # Tonight's pick: never a venue we know is closed tonight (no hours on file is allowed),
+        # then keep only venues that fit the user's picks, unless none do
+        ranked = [item for item in ranked if item["open_tonight"] is not False] or ranked
         ranked = [item for item in ranked if item["fits"]] or ranked
     limit = request.args.get("limit")
     if limit is None or limit == "":
@@ -48,7 +54,13 @@ def venue():
     if not found:
         abort(404, "Unknown venue")
     user = prefs.optional_user()
-    return jsonify({"venue": found, "match": model.score_venue(found, user) if user else None})
+    day = hours.tonight_day()
+    is_open, label = hours.tonight(found, day)
+    return jsonify({
+        "venue": found,
+        "match": model.score_venue(found, user) if user else None,
+        "tonight": {"day": day, "open": is_open, "label": label},
+    })
 
 
 @bp.get("/api/choices")

@@ -59,6 +59,7 @@ Stop each server with `Ctrl+C`.
 | `app.py` | Creates the app, registers one route file per feature area, serves the built frontend |
 | `model.py` | Model v2: fitted weights, how inputs are built, the decision rule and the reasons |
 | `prefs.py` | The seven preference inputs and their allowed values |
+| `hours.py` | Opening hours: which day counts as tonight (until 5 AM it is still last night) and whether a venue is open |
 | `db.py` | Database connection and the venue list |
 | `routes_tonight.py` | `GET /api/venues` (the model endpoint, same path as v1), `GET /api/venue`, `GET /api/choices` |
 | `routes_browse.py` | `GET /api/browse`: search, filters, sorting and paging |

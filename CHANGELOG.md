@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.1 (December 8, 2026): open tonight
+
+- **Tonight never picks a closed venue.** Venues whose Google hours say they are closed tonight (or close before 9 PM) are left out of the top pick and alternates. Venues with no hours on file can still be picked.
+- **Hours follow the night, not the calendar.** Until 5 AM, "tonight" means the evening before, so at 1 AM on Saturday the app uses Friday's hours (`hours.py`).
+- **Every venue card shows tonight's hours**: "Open until 2 AM" in green, or "Closed tonight" / "Closes at 3 PM" in red. The top pick's fact strip starts with "Tonight: Until 2 AM" and stays on one row.
+- **Browse has an "Open tonight" filter**, first in the chip row and in the filter sheet (`/api/browse?open=1`).
+- **Venue profile** shows tonight's status under the name, and its hours table highlights tonight's day using the same 5 AM rule.
+- `/api/venues`, `/api/browse` and `/api/venue` now return `open_tonight` (true, false, or null when unknown) and `tonight_hours`.
+- Added a favicon (the browser no longer logs a 404 on every page).
+
 ## v2 (December 2026)
 
 Compared with v1 (`main` at 22349ab, "Color-code venue types in the results table").

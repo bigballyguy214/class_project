@@ -88,3 +88,5 @@
 .vp .card:not(.stack) > .section-label {
   margin-bottom: var(--s-3);
 }
+
+.vp-tonight { margin-top: var(--s-1); font-size: var(--fs-13); font-weight: 600; }

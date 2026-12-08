@@ -4,8 +4,9 @@ import ChipGroup from "../ui/ChipGroup";
 import Icon from "../ui/Icon";
 import Segmented from "../ui/Segmented";
 
-// The five filters. `key` is the URL and API parameter, `name` the label on screen.
+// The six filters. `key` is the URL and API parameter, `name` the label on screen.
 export const SECTIONS = [
+  { key: "open", name: "Open tonight" }, // first: the quickest way to rule out places that are closed
   { key: "borough", name: "Borough" },
   { key: "genre", name: "Music" },
   { key: "vibe", name: "Vibe" },
@@ -17,6 +18,7 @@ export const SECTIONS = [
 export function valueLabel(key, value) {
   if (key === "price") return price(Number(value));
   if (key === "amenity") return titleCase(value);
+  if (key === "open") return "Open tonight";
   return value;
 }
 
@@ -106,6 +108,9 @@ export default function BrowseFilters({ sheet, choices, choicesError, filters, o
           {!choices && <p className="meta">{choicesError ? "Could not load the filter options." : "Loading options…"}</p>}
           {choices && (
             <>
+              <div data-section="open" className="filter-section">
+                <ChipGroup label="Hours" options={["1"]} value={filters.open} onChange={pick("open")} format={() => "Open tonight"} />
+              </div>
               <div data-section="borough" className="filter-section">
                 <ChipGroup label="Borough" options={options.borough} value={filters.borough} onChange={pick("borough")} />
               </div>
