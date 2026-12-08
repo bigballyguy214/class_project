@@ -13,7 +13,9 @@
   background: var(--surface-2); font-size: var(--fs-13); font-weight: 500;
 }
 .rank-who { flex: 1; min-width: 0; display: grid; }
-.rank-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-line { display: flex; align-items: center; min-width: 0; }
+.rank-name { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-note { margin: calc(-1 * var(--s-2)) 0 0; }
 .rank-you { color: var(--accent); font-weight: 400; }
 .rank-who .meta { margin: 0; }
 .rank-points { flex: none; font-weight: 600; }

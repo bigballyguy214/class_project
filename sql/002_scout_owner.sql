@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS scout_reports (
   cover_usd integer,
   genre text,
   points integer NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  is_demo boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE IF NOT EXISTS owner_updates (
@@ -21,8 +22,14 @@ CREATE TABLE IF NOT EXISTS owner_updates (
   dj text,
   offer text,
   created_at timestamptz NOT NULL DEFAULT now(),
-  expires_at timestamptz NOT NULL
+  expires_at timestamptz NOT NULL,
+  is_demo boolean NOT NULL DEFAULT false
 );
+
+-- is_demo marks sample rows added by scripts/seed_sample_scouts.py. The API never sets it.
+-- These lines add the column to tables that were created before it existed.
+ALTER TABLE scout_reports ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE owner_updates ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
 
 -- Newest reports for one venue, and the 7-day stats on the owner screen.
 CREATE INDEX IF NOT EXISTS scout_reports_venue_time ON scout_reports (osm_id, created_at);

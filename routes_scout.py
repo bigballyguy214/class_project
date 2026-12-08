@@ -13,7 +13,8 @@ LINE_MINUTES = (0, 5, 10, 20, 30, 45, 60)
 TOTALS = """
 SELECT lower(scout_name) AS scout_key,
        (array_agg(scout_name ORDER BY created_at DESC))[1] AS scout_name,
-       sum(points)::int AS points, count(*)::int AS reports
+       sum(points)::int AS points, count(*)::int AS reports,
+       bool_and(is_demo) AS is_demo
 FROM scout_reports GROUP BY lower(scout_name)
 """
 AGO = "floor(extract(epoch FROM now() - created_at) / 60)::int"
@@ -110,7 +111,7 @@ def list_reports():
     check_venue(osm_id)
     with db.connect() as connection:
         rows = connection.execute(
-            f"""SELECT scout_name, crowd, dancing, line_minutes, cover_usd, genre, {AGO} AS minutes_ago
+            f"""SELECT scout_name, crowd, dancing, line_minutes, cover_usd, genre, is_demo, {AGO} AS minutes_ago
                 FROM scout_reports WHERE osm_id = %s ORDER BY created_at DESC, id DESC LIMIT 5""",
             (osm_id,),
         ).fetchall()
@@ -121,7 +122,7 @@ def list_reports():
 def leaderboard():
     with db.connect() as connection:
         rows = connection.execute(
-            f"""SELECT rank() OVER (ORDER BY points DESC)::int AS rank, scout_name, points, reports
+            f"""SELECT rank() OVER (ORDER BY points DESC)::int AS rank, scout_name, points, reports, is_demo
                 FROM ({TOTALS}) t ORDER BY points DESC, reports DESC, scout_name LIMIT 20"""
         ).fetchall()
     return jsonify(rows)

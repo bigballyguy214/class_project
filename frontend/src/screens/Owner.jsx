@@ -44,6 +44,11 @@ export default function Owner({ params }) {
       {current && (
         <>
           <Stats venue={current.venue} stats={current.stats} />
+          {current.stats.sample_reports_7d > 0 && (
+            <p className="meta">
+              Includes {current.stats.sample_reports_7d} sample {current.stats.sample_reports_7d === 1 ? "report" : "reports"}.
+            </p>
+          )}
           <UpdateForm key={osmId} osmId={osmId} onPosted={retry} show={show} />
           <section className="stack">
             <h2 className="section-label">Live now</h2>

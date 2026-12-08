@@ -87,6 +87,17 @@ DELETE FROM scout_reports WHERE lower(scout_name) = lower('the name');
 DELETE FROM owner_updates WHERE id = 123;
 ```
 
+### Sample data
+
+`python scripts/seed_sample_scouts.py` fills the scout tables with about 12 sample scouts, 150 reports on about 45 venues and 8 owner updates, so the Ranks, venue profile and Owner screens have something to show. It first deletes its own earlier rows, so it is safe to run again, and it never touches real rows. Sample rows have `is_demo = true` and show a "Sample" tag in the app. To remove them:
+
+```sql
+DELETE FROM scout_reports WHERE is_demo;
+DELETE FROM owner_updates WHERE is_demo;
+```
+
+The `is_demo` column comes from `sql/002_scout_owner.sql`, so run `python scripts/create_scout_tables.py` on a database before the code that reads it goes live there.
+
 ## Deploy
 
 Railway builds from `Dockerfile` on every push to `main`. Set `DATABASE_URL` on the app service (internal Postgres host, database name `Project`). The image must not include `.env`.

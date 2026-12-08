@@ -1,5 +1,6 @@
 import { getJSON } from "../api";
 import useLoad from "../ui/useLoad";
+import SampleTag from "./SampleTag";
 import "./VenueLive.css";
 
 // Cover is picked from four buckets, stored as one number inside each bucket.
@@ -19,10 +20,13 @@ const lineText = (minutes) => (minutes === 0 ? "No line" : `Line about ${minutes
 
 // The owner's latest update. Shown on the venue profile and in the owner's "Live now" preview.
 export function UpdateCard({ update }) {
-  const until = new Date(update.expires_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // Later today shows as a time ("11:30 PM"); anything further off also names the day ("Thu 11:30 PM").
+  const ends = new Date(update.expires_at);
+  const soon = ends - Date.now() < 18 * 60 * 60 * 1000;
+  const until = ends.toLocaleString([], soon ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
     <div className="card live-card">
-      <p className="live-title">Owner update</p>
+      <p className="live-title">Owner update{update.is_demo && <SampleTag />}</p>
       <p className="meta">Posted {ago(update.minutes_ago).toLowerCase()} · live until {until}</p>
       {update.cover_usd !== null && (
         <p className="row"><span>Cover</span><span>{coverText(update.cover_usd)}</span></p>
@@ -47,6 +51,7 @@ function ReportList({ reports }) {
                 report.genre,
                 `${ago(report.minutes_ago)} by ${report.scout_name}`,
               ].filter(Boolean).join(" · ")}
+              {report.is_demo && <SampleTag />}
             </p>
           </li>
         ))}

@@ -17,6 +17,11 @@ A bar, pub or club owner or manager who wants tonight's crowd to know something 
 5. The latest live update is shown on the owner screen and on the venue profile (through the `VenueLive` block) with how long ago it was posted.
 6. The screen states plainly that there is no login in this version: anyone who knows the venue can post, so updates are unverified.
 7. Loading, error and empty states are visible.
+8. Sample rows carry a Sample tag wherever they appear.
+
+## Sample data
+
+`scripts/seed_sample_scouts.py` also adds about 8 sample owner updates (a DJ or act line and a short offer, no real people or brands), live for three days, and sample scout reports that feed the 7-day stats. Both are marked `is_demo = true`. `GET /api/owner` returns `is_demo` on `update` and `sample_reports_7d` in `stats`. The venue profile and the "Live now" preview show a "Sample" tag on a sample update, and the owner screen says "Includes N sample reports." under the tiles. Run the script again to reset it, or remove the rows with `DELETE FROM owner_updates WHERE is_demo;` and `DELETE FROM scout_reports WHERE is_demo;`. Updates posted through the app are never sample.
 
 ## Data needed
 
@@ -31,6 +36,7 @@ Table `owner_updates` (created by `sql/002_scout_owner.sql`):
 | `offer` | optional text, at most 120 characters |
 | `created_at` | timestamp, default now |
 | `expires_at` | when the update stops showing |
+| `is_demo` | true for sample rows added by the seed script, default false |
 
 Index: `(osm_id, expires_at)`. The latest live update is the newest row with `expires_at` in the future. Old rows stay in the table; they are simply not shown.
 
@@ -43,9 +49,9 @@ Stats come from `scout_reports` (see `prd-scout-leaderboard.md`) over the last 7
 ```json
 {"venue": {"name": "Example Bar", "amenity": "bar", "borough": "Queens",
            "google_rating": 4.5, "google_review_count": 812},
- "stats": {"reports_7d": 3, "avg_crowd_7d": 3.7, "avg_line_7d": 21.7, "last_report_minutes_ago": 12},
+ "stats": {"reports_7d": 3, "sample_reports_7d": 0, "avg_crowd_7d": 3.7, "avg_line_7d": 21.7, "last_report_minutes_ago": 12},
  "update": {"id": 2, "osm_id": "node/123", "cover_usd": 15, "dj": "DJ Nova", "offer": null,
-            "created_at": "2026-12-08T01:51:32-05:00", "expires_at": "2026-12-08T07:51:32-05:00",
+            "is_demo": false, "created_at": "2026-12-08T01:51:32-05:00", "expires_at": "2026-12-08T07:51:32-05:00",
             "minutes_ago": 12}}
 ```
 

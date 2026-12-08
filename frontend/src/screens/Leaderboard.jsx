@@ -4,6 +4,7 @@ import { loadScoutName } from "../prefs";
 import Skeleton from "../ui/Skeleton";
 import { EmptyState, ErrorNote } from "../ui/States";
 import useLoad from "../ui/useLoad";
+import SampleTag from "./SampleTag";
 import "./Leaderboard.css";
 
 export default function Leaderboard() {
@@ -13,6 +14,9 @@ export default function Leaderboard() {
   return (
     <section className="screen screen-narrow stack">
       <h1 className="page-title">Top scouts</h1>
+      {data && data.some((scout) => scout.is_demo) && (
+        <p className="meta rank-note">Sample scouts are shown so you can see how Ranks works. Send a report to join them.</p>
+      )}
 
       {loading && !data && (
         <div className="stack" aria-label="Loading">
@@ -43,7 +47,10 @@ function Row({ scout, isMe }) {
       <span className={`rank-num num ${scout.rank <= 3 ? "rank-top" : ""}`}>{scout.rank}</span>
       <span className="rank-avatar" aria-hidden="true">{scout.scout_name[0].toUpperCase()}</span>
       <span className="rank-who">
-        <span className="rank-name">{scout.scout_name}{isMe && <span className="rank-you"> (you)</span>}</span>
+        <span className="rank-line">
+          <span className="rank-name">{scout.scout_name}{isMe && <span className="rank-you"> (you)</span>}</span>
+          {scout.is_demo && <SampleTag />}
+        </span>
         <span className="meta num">{scout.reports} {scout.reports === 1 ? "report" : "reports"}</span>
       </span>
       <span className="rank-points num">{scout.points}<span className="meta"> pts</span></span>

@@ -18,6 +18,11 @@ Two people. The scout is someone standing at or near a venue who can say how bus
 6. The leaderboard lists the top 20 scouts, all time, with rank, name, points and number of reports. Scouts with the same points share a rank.
 7. The scout screen remembers the scout's name on that phone so it does not have to be typed again.
 8. Loading, empty and error states are visible. No sample data is shown as real: an empty leaderboard says that nobody has reported yet.
+9. Sample rows carry a Sample tag wherever they appear.
+
+## Sample data
+
+So classmates can see the features in use, `scripts/seed_sample_scouts.py` adds about 12 sample scouts and 150 reports on about 45 venues, marked `is_demo = true`. They count in rankings like anyone else's. The API returns `is_demo` on each report, and on each leaderboard row when all of that scout's reports are sample. The screens show a quiet "Sample" tag on those rows, and the leaderboard adds one line saying sample scouts are shown. Run the script again to refresh the timestamps (it replaces its own rows only). To remove everything: `DELETE FROM scout_reports WHERE is_demo;`. Reports sent through the app are never sample, and the POST endpoint ignores any `is_demo` in the request.
 
 ## Data needed
 
@@ -35,6 +40,7 @@ Table `scout_reports` (created by `sql/002_scout_owner.sql`):
 | `genre` | optional, one of the genre choices |
 | `points` | 10 or 15, stored so the leaderboard is a plain sum |
 | `created_at` | timestamp, default now |
+| `is_demo` | true for sample rows added by the seed script, default false |
 
 Indexes: `(osm_id, created_at)` for the newest reports, `(scout_name)` for totals and the 10-minute check.
 
@@ -62,7 +68,7 @@ Responses:
 
 ```json
 [{"scout_name": "Dev", "crowd": 4, "dancing": "lots", "line_minutes": 20,
-  "cover_usd": 20, "genre": "House/Techno", "minutes_ago": 12}]
+  "cover_usd": 20, "genre": "House/Techno", "is_demo": false, "minutes_ago": 12}]
 ```
 
 `[]` when there are none. 400 when `osm_id` is missing, 404 when it is unknown.
@@ -70,7 +76,7 @@ Responses:
 `GET /api/leaderboard`, 200, top 20 scouts, all time:
 
 ```json
-[{"rank": 1, "scout_name": "Dev", "points": 40, "reports": 3}]
+[{"rank": 1, "scout_name": "Dev", "points": 40, "reports": 3, "is_demo": false}]
 ```
 
 `[]` when nobody has reported.

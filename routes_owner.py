@@ -6,7 +6,7 @@ import db
 
 bp = Blueprint("owner", __name__)
 
-UPDATE_COLUMNS = """id, osm_id, cover_usd, dj, offer, created_at, expires_at,
+UPDATE_COLUMNS = """id, osm_id, cover_usd, dj, offer, created_at, expires_at, is_demo,
                     floor(extract(epoch FROM now() - created_at) / 60)::int AS minutes_ago"""
 
 
@@ -58,6 +58,7 @@ def owner():
     with db.connect() as connection:
         stats = connection.execute(
             """SELECT count(*)::int AS reports_7d,
+                      count(*) FILTER (WHERE is_demo)::int AS sample_reports_7d,
                       round(avg(crowd), 1)::float AS avg_crowd_7d,
                       round(avg(line_minutes), 1)::float AS avg_line_7d,
                       floor(extract(epoch FROM now() - max(created_at)) / 60)::int AS last_report_minutes_ago
