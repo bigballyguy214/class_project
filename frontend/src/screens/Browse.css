@@ -1,0 +1,291 @@
+/* Browse screen only. Colours, sizes and shared classes come from index.css. */
+.browse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.browse p {
+  margin: 0;
+}
+
+/* Search field */
+.browse-search {
+  position: relative;
+}
+
+.browse-search .input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--tap);
+  padding-left: 44px;
+  padding-right: 44px;
+}
+
+.browse-search .input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.browse-search-icon {
+  position: absolute;
+  left: var(--s-3);
+  top: 0;
+  height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.browse-search-clear {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* Quick chips (phones): one row that scrolls sideways */
+.browse-quick {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.browse-quick::-webkit-scrollbar {
+  display: none;
+}
+
+.browse-quick .chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Result line */
+.browse-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.browse-prompt a {
+  color: var(--accent);
+}
+
+.browse-resultline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+
+.browse-resultline .button-text {
+  margin-left: calc(-1 * var(--s-2));
+}
+
+.browse-count {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.browse-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.browse-sort .select {
+  width: auto;
+  min-height: var(--tap);
+}
+
+.browse-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* Cards */
+.browse-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.browse-list > li {
+  display: flex;
+  min-width: 0;
+}
+
+.browse-list > li > * {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.browse-results[aria-busy="true"] .browse-list {
+  opacity: 0.6;
+}
+
+.browse-more {
+  align-self: center;
+}
+
+/* Filter panel: a bottom sheet on phones */
+.filter-panel {
+  background: var(--surface);
+  outline: none;
+}
+
+.filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--s-4);
+}
+
+.filter-head h2 {
+  font-size: var(--fs-17);
+}
+
+.filter-close {
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  margin-right: calc(-1 * var(--s-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.filter-grab {
+  width: 36px;
+  height: 4px;
+  margin: var(--s-2) auto 0;
+  border-radius: var(--r-pill);
+  background: var(--border-control);
+}
+
+.filter-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--s-2) var(--s-4) var(--s-4);
+}
+
+.filter-section {
+  margin-bottom: var(--s-6);
+}
+
+.filter-section .meta {
+  margin-top: var(--s-2);
+}
+
+.filter-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+.filter-show {
+  flex: 1;
+}
+
+@media (max-width: 767px) {
+  .filter-panel {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 101;
+    flex-direction: column;
+    max-height: 85vh;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    box-shadow: var(--shadow);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .filter-panel.is-open {
+    display: flex;
+    animation: sheet-up 240ms var(--ease-out);
+  }
+
+  .filter-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgb(0 0 0 / 0.6);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* From 768px: the filters stay open in a 240px column */
+@media (min-width: 768px) {
+  .browse-quick,
+  .filter-panel .filter-grab,
+  .filter-panel .filter-close,
+  .filter-panel .filter-show,
+  .filter-backdrop {
+    display: none;
+  }
+
+  .browse-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: var(--s-6);
+    align-items: start;
+  }
+
+  .filter-panel {
+    position: sticky;
+    top: calc(56px + var(--s-4));
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 56px - var(--s-8));
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+  }
+
+  .filter-head {
+    padding-top: var(--s-4);
+  }
+
+}
+
+/* Two columns of cards only when the list column is wide enough for them */
+@media (min-width: 1024px) {
+  .browse-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,116 @@
+import { useState } from "react";
+import { getJSON } from "../api";
+import { loadPrefs, savePrefs } from "../prefs";
+import { go } from "../router";
+import ChipGroup from "../ui/ChipGroup";
+import Segmented from "../ui/Segmented";
+import Skeleton from "../ui/Skeleton";
+import { ErrorNote } from "../ui/States";
+import useLoad from "../ui/useLoad";
+import "./Preferences.css";
+
+// Picks that work straight away, so "Show my night" is never disabled.
+const DEFAULTS = {
+  age: 23,
+  home_borough: "Manhattan",
+  primary_genre_pref: "Hip-Hop/R&B",
+  preferred_vibe: "High-energy dance floor",
+  crowd_size_pref: "Medium (150-500)",
+  nightly_budget: "$40-80",
+  max_line_wait_min: 20,
+};
+
+// Friendly wording for raw values. The raw value is always what gets saved and sent.
+// "$40-80" -> "$40 to $80"
+export const rangeText = (raw) => String(raw).replace(/-(\d)/, " to $$$1");
+// "Medium (150-500)" -> "Medium"
+const crowdName = (raw) => raw.replace(/ \(.*\)/, "");
+// "Medium (150-500)" -> "150 to 500 people"
+function crowdHint(raw) {
+  const inside = raw.match(/\((.*)\)/);
+  if (!inside) return "";
+  const text = inside[1].replace("-", " to ");
+  return `${text[0].toUpperCase()}${text.slice(1)} people`;
+}
+export const lineText = (minutes) => `${minutes} min`;
+
+// Saved picks win, but only if they are still one of the allowed options.
+function startValues(choices) {
+  const saved = loadPrefs();
+  const values = {};
+  for (const key of Object.keys(DEFAULTS)) {
+    values[key] = choices[key].includes(saved[key]) ? saved[key] : DEFAULTS[key];
+  }
+  return values;
+}
+
+function AgeStepper({ ages, value, onChange }) {
+  const first = ages[0];
+  const last = ages[ages.length - 1];
+  return (
+    <div className="row prefs-age">
+      <span id="age-label">Age</span>
+      <div className="stepper" role="group" aria-labelledby="age-label">
+        <button type="button" aria-label="One year younger" disabled={value <= first} onClick={() => onChange(value - 1)}>
+          &minus;
+        </button>
+        <output className="num" aria-live="polite">{value}</output>
+        <button type="button" aria-label="One year older" disabled={value >= last} onClick={() => onChange(value + 1)}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PrefsForm({ choices }) {
+  const [values, setValues] = useState(() => startValues(choices));
+  const set = (key) => (value) => setValues((previous) => ({ ...previous, [key]: value }));
+
+  function submit(event) {
+    event.preventDefault();
+    savePrefs(values);
+    go("/tonight");
+  }
+
+  const budget = choices.nightly_budget;
+  return (
+    <form className="prefs-form" onSubmit={submit}>
+      <div className="prefs-fields">
+        <ChipGroup label="Music you like" options={choices.primary_genre_pref} value={values.primary_genre_pref}
+          onChange={set("primary_genre_pref")} />
+        <ChipGroup label="Vibe" options={choices.preferred_vibe} value={values.preferred_vibe}
+          onChange={set("preferred_vibe")} />
+        <Segmented label="Crowd size" options={choices.crowd_size_pref} value={values.crowd_size_pref}
+          onChange={set("crowd_size_pref")} format={crowdName} hint={crowdHint(values.crowd_size_pref)} />
+        <Segmented label="Budget per person" options={budget} value={values.nightly_budget}
+          onChange={set("nightly_budget")} format={(option) => "$".repeat(budget.indexOf(option) + 1)}
+          hint={rangeText(values.nightly_budget)} />
+        <Segmented label="Longest line you will wait in" options={choices.max_line_wait_min}
+          value={values.max_line_wait_min} onChange={set("max_line_wait_min")} format={lineText} />
+        <ChipGroup label="Where are you coming from?" options={choices.home_borough} value={values.home_borough}
+          onChange={set("home_borough")} />
+        <AgeStepper ages={choices.age} value={values.age} onChange={set("age")} />
+      </div>
+      <div className="sticky-actions">
+        <button type="submit" className="button button-primary">Show my night</button>
+        <button type="button" className="button button-text" onClick={() => setValues(DEFAULTS)}>
+          Reset
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function Preferences() {
+  const { loading, error, data, retry } = useLoad(() => getJSON("/api/choices"), []);
+  return (
+    <div className="screen screen-narrow prefs-screen">
+      <h1 className="page-title">Set the vibe</h1>
+      <p className="meta prefs-subtitle">7 quick picks. Change them any time.</p>
+      {error && <ErrorNote message="We could not load the options." onRetry={retry} />}
+      {loading && <div className="stack"><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></div>}
+      {data && <div className="prefs-card"><PrefsForm choices={data} /></div>}
+    </div>
+  );
+}

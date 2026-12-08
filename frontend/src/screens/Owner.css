@@ -1,0 +1,11 @@
+.owner .page-title, .owner .section-label, .owner .meta { margin: 0; }
+.owner .meta { margin-top: var(--s-1); }
+
+.owner-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-3); }
+@media (min-width: 768px) { .owner-stats { grid-template-columns: repeat(4, 1fr); } }
+
+.owner-form-title { font-size: var(--fs-20); }
+.owner-count { text-align: right; }
+.owner .card .banner-error, .owner .card .meta { margin: 0; }
+
+.owner-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-4); }

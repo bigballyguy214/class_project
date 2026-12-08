@@ -1,0 +1,61 @@
+/* Set the vibe. Shared look comes from index.css; this file only places the 7 inputs. */
+.prefs-subtitle {
+  margin: var(--s-1) 0 var(--s-6);
+}
+
+.prefs-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+/* Age: a label on the left, a small - 23 + stepper on the right. */
+.prefs-age {
+  min-height: var(--tap);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.stepper button {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--border-control);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-20);
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+
+.stepper button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.stepper button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 40px;
+  text-align: center;
+  font-size: var(--fs-17);
+  font-weight: 600;
+}
+
+/* From 768px the form sits in a card. The shared .sticky-actions bar stops sticking and ends the card. */
+@media (min-width: 768px) {
+  .prefs-card {
+    padding: var(--s-6);
+    background: var(--surface);
+    border-radius: var(--r-card);
+  }
+}

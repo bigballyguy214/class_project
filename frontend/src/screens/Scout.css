@@ -1,0 +1,21 @@
+.scout .meta, .scout .page-title { margin: 0; }
+.scout-venue > div { color: var(--text); }
+.scout-venue strong { font-size: var(--fs-17); font-weight: 600; }
+.scout-venue .meta { margin: 2px 0 0; }
+
+/* "Empty" under the left end of the crowd scale, "Packed" under the right end. */
+.scout-ends { display: flex; justify-content: space-between; }
+
+.scout-submit { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); width: 100%; }
+.sticky-actions.scout-actions { display: grid; gap: var(--s-2); align-items: stretch; }
+.scout-actions .banner-error, .scout-actions .meta { margin: 0; }
+
+.scout-done { justify-items: center; text-align: center; padding: var(--s-8) var(--s-4); }
+.scout-done > * { margin: 0; }
+.scout-done > .scout-done-icon { margin: 0 auto; }
+.scout-done-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--accent-tint); color: var(--accent);
+}
+.scout-rank { font-size: var(--fs-20); font-weight: 600; color: var(--accent); }
+.scout-done-buttons { justify-content: center; }

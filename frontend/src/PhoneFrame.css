@@ -1,0 +1,39 @@
+/* The phone shown on laptops. Flat shapes only, in keeping with the rest of the app. */
+.stage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  padding: var(--s-6) var(--s-4);
+  box-sizing: border-box;
+}
+.phone {
+  width: 390px;
+  height: min(844px, calc(100dvh - 120px));
+  min-height: 480px;
+  padding: 10px;
+  background: #000;
+  border: 1px solid var(--border-control);
+  border-radius: 48px;
+  box-shadow: var(--shadow);
+}
+.phone-screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 38px;
+  background: var(--bg);
+}
+.stage-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+/* Inside the phone frame, scrolling works but the scrollbar is hidden, as on a real phone. */
+.in-phone { scrollbar-width: none; }
+.in-phone::-webkit-scrollbar { display: none; }

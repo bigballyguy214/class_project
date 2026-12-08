@@ -1,0 +1,32 @@
+-- Scout reports (crowd-sourced "what is it like right now") and owner updates (cover, DJ, offer).
+-- Safe to run more than once.
+
+CREATE TABLE IF NOT EXISTS scout_reports (
+  id serial PRIMARY KEY,
+  osm_id text NOT NULL,
+  scout_name text NOT NULL,
+  crowd integer NOT NULL,
+  dancing text NOT NULL,
+  line_minutes integer NOT NULL,
+  cover_usd integer,
+  genre text,
+  points integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS owner_updates (
+  id serial PRIMARY KEY,
+  osm_id text NOT NULL,
+  cover_usd integer,
+  dj text,
+  offer text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+
+-- Newest reports for one venue, and the 7-day stats on the owner screen.
+CREATE INDEX IF NOT EXISTS scout_reports_venue_time ON scout_reports (osm_id, created_at);
+-- Leaderboard totals and the 10-minute rule look up by scout.
+CREATE INDEX IF NOT EXISTS scout_reports_scout ON scout_reports (scout_name);
+-- Latest unexpired update for one venue.
+CREATE INDEX IF NOT EXISTS owner_updates_venue_expiry ON owner_updates (osm_id, expires_at);

@@ -1,0 +1,11 @@
+.live-card { display: grid; gap: var(--s-1); }
+.live-title { margin: 0; font-size: var(--fs-15); font-weight: 600; }
+.live-card .meta { margin: 0 0 var(--s-2); }
+.live-card .row { margin: 0; gap: var(--s-4); }
+.live-value { text-align: right; overflow-wrap: anywhere; }
+
+.live-reports { list-style: none; margin: 0; padding: 0; }
+.live-reports li { padding: var(--s-3) 0; border-top: 1px solid var(--border); }
+.live-reports li:first-child { border-top: 0; padding-top: var(--s-1); }
+.live-reports p { margin: 0; }
+.live-reports .meta { margin-top: 2px; }
