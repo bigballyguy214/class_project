@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getJSON } from "../api";
 import { price, titleCase } from "../format";
 import { PREF_FIELDS, hasPrefs, loadPrefs } from "../prefs";
-import { go, href } from "../router";
+import { href } from "../router";
 import Icon from "../ui/Icon";
 import Reasons from "../ui/Reasons";
 import ScoreBadge from "../ui/ScoreBadge";

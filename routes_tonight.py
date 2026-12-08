@@ -34,8 +34,12 @@ def venues():
     if request.args.get("fit") == "1":
         # Tonight's pick: keep only venues that fit the user's picks, unless none do
         ranked = [item for item in ranked if item["fits"]] or ranked
-    limit = request.args.get("limit", type=int)
-    return jsonify(ranked[:limit] if limit else ranked)
+    limit = request.args.get("limit")
+    if limit is None or limit == "":
+        return jsonify(ranked)
+    if not limit.isdigit() or int(limit) < 1:
+        abort(400, "limit must be a whole number of at least 1")
+    return jsonify(ranked[:int(limit)])
 
 
 @bp.get("/api/venue")

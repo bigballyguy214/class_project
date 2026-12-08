@@ -11,6 +11,8 @@ import BrowseFilters, { SECTIONS, useSheet, valueLabel } from "./BrowseFilters";
 import "./Browse.css";
 
 const PAGE = 30;
+// The server answers "Invalid <field>" when a saved preference is no longer an allowed value.
+const stalePrefs = (message) => PREF_FIELDS.some((field) => message === `Invalid ${field}`);
 const FILTER_KEYS = SECTIONS.map((section) => section.key);
 const SORTS = [
   { value: "match", label: "Match", said: "match" },
@@ -195,7 +197,14 @@ export default function Browse({ params }) {
             </div>
           </div>
 
-          {list.error && (
+          {list.error && stalePrefs(list.error.message) && (
+            // Saved picks the server no longer accepts: retrying cannot help, so send the user to fix them.
+            <div className="banner-error browse-error" role="alert">
+              <span>Your saved picks are out of date.</span>
+              <a className="button button-text" href={href("/prefs")}>Set the vibe</a>
+            </div>
+          )}
+          {list.error && !stalePrefs(list.error.message) && (
             <div className="banner-error browse-error" role="alert">
               <span>{list.error.message}</span>
               <button type="button" className="button button-text" onClick={list.error.retry}>Retry</button>

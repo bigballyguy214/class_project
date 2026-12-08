@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS owner_updates (
 -- Newest reports for one venue, and the 7-day stats on the owner screen.
 CREATE INDEX IF NOT EXISTS scout_reports_venue_time ON scout_reports (osm_id, created_at);
 -- Leaderboard totals and the 10-minute rule look up by scout.
-CREATE INDEX IF NOT EXISTS scout_reports_scout ON scout_reports (scout_name);
+-- Queries compare lower(scout_name), so the index must be on lower(scout_name) or Postgres never uses it.
+CREATE INDEX IF NOT EXISTS scout_reports_scout_lower ON scout_reports (lower(scout_name), created_at);
+DROP INDEX IF EXISTS scout_reports_scout;
 -- Latest unexpired update for one venue.
 CREATE INDEX IF NOT EXISTS owner_updates_venue_expiry ON owner_updates (osm_id, expires_at);

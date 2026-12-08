@@ -1,0 +1,39 @@
+# Changelog
+
+## v2 (December 2026)
+
+Compared with v1 (`main` at 22349ab, "Color-code venue types in the results table").
+
+### Part 1: model v2, Tonight pick, venue profile
+- **Model v2** behind the same endpoint as v1 (`GET /api/venues`, old `/venues` path still works). Linear regression fitted on real Google review ratings; weights in `model.py` match `v2/outputs/model_v2.json` in the model repo exactly. Recommends a venue when its predicted rating (out of 10) beats the average real rating (9.08).
+- **Real venue data:** new `venue_real` table (1,413 venues matched to Google: rating, reviews, price per person, wait, noise, hours, closed flag, music/vibe/crowd tags). Loader: `scripts/load_venue_real.py`. `venues` and `venue_features` are untouched.
+- **Tonight screen:** seven picks, then one top pick and two alternates, restricted to venues that have the user's music or vibe and stay within budget and line limit (`fit=1`), with plain-language reasons.
+- **Venue profile:** facts, hours, why it fits, Open in Maps.
+- App split into one route file per feature (`routes_*.py`), `prefs.py`, `db.py` (venue list cached for 60 s).
+- New React shell: hash routing, tabs, phone frame on wide screens, shared UI components.
+
+### Part 2: Browse, Scout, Ranks, owner dashboard
+- **Browse** (`GET /api/browse`): search by name, filter by borough, music, vibe, price and type, sort by match / rating / name, paging. Filters live in the URL, so links can be shared.
+- **Scout reports** (`POST/GET /api/reports`): 10-second report on crowd, dancing, line, optional cover and music. 10 points, 15 with cover and music. One report per venue per scout every 10 minutes, and one report per scout every 30 seconds.
+- **Ranks** (`GET /api/leaderboard`): top 20 scouts by points.
+- **For venues** (`GET /api/owner`, `POST /api/owner/updates`): a venue's scout stats for the last 7 days, and a timed update (cover, DJ, offer) shown on its profile. No login in this class version.
+- New tables `scout_reports` and `owner_updates` (`sql/002_scout_owner.sql`, `scripts/create_scout_tables.py`).
+- One PRD per feature in `docs/`.
+
+### Fixes from the pre-push review
+- `GET /api/venues?limit=` with a negative number silently cut venues off the end of the list (`limit=-2` returned all but the last two), and `limit=0` or text returned everything. It now answers 400 unless `limit` is a whole number of at least 1.
+- Browse: if saved preferences stop being valid (for example an option is renamed), the list showed "Invalid age" with a Retry button that could never work. It now says the saved picks are out of date and links to Set the vibe, as Tonight already did.
+- `scout_reports_scout` index was on `scout_name`, but every query filters on `lower(scout_name)`, so Postgres could not use it. Replaced with an index on `(lower(scout_name), created_at)`. Takes effect after `python scripts/create_scout_tables.py` is run again.
+- Removed an unused import in `Tonight.jsx`.
+
+### Checked and fine
+- All API endpoints return the expected data and reject bad input with a 400 and a message (tested against the group database, read-only).
+- Features are built the same way in the app as in training (missing price, wait and rating handled the same).
+- `data/venue_real.csv` matches the table schema (no duplicate ids, all hours JSON valid).
+- Frontend builds with no errors.
+
+### Known limits (not changed)
+- Owner updates and scout names have no login: anyone can post for any venue or use any scout name. Stated on screen.
+- The Docker image runs Flask's development server (`python app.py`), as v1 did. Fine for the class demo; a real launch would use gunicorn.
+- The match colour bands in `frontend/src/format.js` repeat the 9.08 cut-off from `model.py` by hand; if the model is refitted, update both.
+- README setup still says to clone `bigballyguy214/class_project`; update it if this repo becomes the final home.
