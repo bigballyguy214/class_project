@@ -1,0 +1,22 @@
+import { price, rating, titleCase, wait } from "../format";
+import { href } from "../router";
+import Reasons from "./Reasons";
+import ScoreBadge from "./ScoreBadge";
+
+// One venue in a list. The whole card is one link to the venue profile.
+// Missing facts are left out of each line, so there is never a stray "·" or "null".
+export default function VenueCard({ venue, reasonLimit = 2 }) {
+  const facts = [titleCase(venue.amenity), venue.borough, price(venue.price_tier)].filter(Boolean);
+  const live = [wait(venue.wait_minutes), rating(venue.google_rating, venue.google_review_count)].filter(Boolean);
+  return (
+    <a className="venue-card" href={href("/venue", { osm_id: venue.osm_id })}>
+      <div className="venue-card-top">
+        <h3 className="venue-name">{venue.name}</h3>
+        <ScoreBadge score={venue.score} size="sm" />
+      </div>
+      {facts.length > 0 && <p className="venue-facts">{facts.join(" · ")}</p>}
+      {live.length > 0 && <p className="venue-live">{live.join(" · ")}</p>}
+      {reasonLimit > 0 && <Reasons reasons={venue.reasons} limit={reasonLimit} />}
+    </a>
+  );
+}

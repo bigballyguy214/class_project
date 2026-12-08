@@ -1,0 +1,90 @@
+/* Only what is specific to the venue profile. Cards, rows, buttons and spacing come from index.css. */
+
+.vp-back,
+.vp-prompt-link {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--s-2));
+}
+
+.vp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+
+.vp-head h1 {
+  overflow-wrap: anywhere;
+}
+
+/* One column on phones; the fit card and live block on the left, the facts on the right from 768px. */
+.vp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+@media (min-width: 768px) {
+  .vp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.vp-facts {
+  margin: 0;
+}
+
+.vp-facts dt {
+  flex-shrink: 0;
+}
+
+.vp-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.vp-missing {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.vp-hours-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.vp-hours-cell .button-text {
+  min-height: var(--tap);
+  padding-right: 0;
+}
+
+.vp-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Today is bold; the other days are regular weight. */
+.vp-week .row > :last-child:not(:first-child) {
+  font-weight: 400;
+}
+
+.vp-week .row > strong:last-child:not(:first-child),
+.vp-hours-cell strong {
+  font-weight: 600;
+}
+
+.vp-source {
+  margin: var(--s-4) 0 0;
+}
+
+.vp-skeleton {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.vp .card:not(.stack) > .section-label {
+  margin-bottom: var(--s-3);
+}
