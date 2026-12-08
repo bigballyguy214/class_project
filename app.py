@@ -5,7 +5,7 @@ from flask import Flask, abort, jsonify, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 DIST = os.path.join(os.path.dirname(__file__), "frontend", "dist")
-BLUEPRINTS = ["routes_tonight"]  # one file per feature area; each defines `bp`
+BLUEPRINTS = ["routes_tonight", "routes_browse", "routes_scout", "routes_owner"]  # one file per feature area; each defines `bp`
 
 app = Flask(__name__)
 for name in BLUEPRINTS:

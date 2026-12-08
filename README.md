@@ -8,6 +8,10 @@ Live: https://app-production-421d9b9a.up.railway.app
 
 - **Tonight.** Seven quick picks (music, vibe, crowd size, budget, line limit, where you are coming from, age), then one top pick and two alternates, each with a predicted rating out of 10 and plain reasons.
 - **Venue profile.** Real Google rating, price per person, typical wait and noise for a venue, the music and vibe reviewers describe, and why it does or does not fit you.
+- **Browse.** Search all venues by name and filter by borough, music, vibe, price and type, sorted by your match score.
+- **Scout.** A ten-second report on what a venue is like right now (crowd, dancing, line, cover, music). Reports earn points and show on the venue's profile.
+- **Ranks.** The scouts with the most points.
+- **For venues.** A venue can see its scout reports for the week and post tonight's update (cover, DJ, offer). There is no login in this class version.
 
 The predicted rating comes from model v2, a linear regression fitted on real Google review ratings of these venues. Fitting and evaluation live in the model repo, [V1_model](https://github.com/bigballyguy214/V1_model) (`v2/`). This repo only holds the fitted numbers and the decision rule, in `model.py`.
 
@@ -57,19 +61,30 @@ Stop each server with `Ctrl+C`.
 | `prefs.py` | The seven preference inputs and their allowed values |
 | `db.py` | Database connection and the venue list |
 | `routes_tonight.py` | `GET /api/venues` (the model endpoint, same path as v1), `GET /api/venue`, `GET /api/choices` |
+| `routes_browse.py` | `GET /api/browse`: search, filters, sorting and paging |
+| `routes_scout.py` | `POST /api/reports`, `GET /api/reports`, `GET /api/leaderboard` |
+| `routes_owner.py` | `GET /api/owner`, `POST /api/owner/updates` |
 | `sql/`, `scripts/`, `data/` | New tables and the loader for the real venue data |
 | `frontend/src/` | `App.jsx` (shell), `routes.js` (screens), `screens/`, `ui/` (shared components), `index.css` (design tokens) |
 | `docs/` | One short PRD per feature |
 
 ## Database
 
-Existing tables `venues` and `venue_features` are unchanged. Real venue data sits in a new table, `venue_real`.
+Existing tables `venues` and `venue_features` are unchanged. Real venue data sits in a new table, `venue_real`. Scout reports and owner updates sit in two more new tables, `scout_reports` and `owner_updates`.
 
 ```bash
 python scripts/load_venue_real.py     # creates venue_real and loads data/venue_real.csv
+python scripts/create_scout_tables.py # creates scout_reports and owner_updates
 ```
 
-The script is safe to run again. It only touches `venue_real`.
+Both scripts are safe to run again. The first only touches `venue_real`; the second only creates what is missing.
+
+If a test or a prank leaves rows you want gone:
+
+```sql
+DELETE FROM scout_reports WHERE lower(scout_name) = lower('the name');
+DELETE FROM owner_updates WHERE id = 123;
+```
 
 ## Deploy
 
