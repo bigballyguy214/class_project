@@ -1,5 +1,5 @@
 """Create the venue_real table and fill it from data/venue_real.csv.
-Run from the repo root:  python scripts/load_venue_real.py
+Run from the repo root:  python3 scripts/load_venue_real.py
 Uses DATABASE_URL from .env. Safe to run again: it replaces the table's rows, and touches no other table.
 """
 import csv

@@ -65,7 +65,7 @@ Stop each server with `Ctrl+C`.
 | `routes_browse.py` | `GET /api/browse`: search, filters, sorting and paging |
 | `routes_scout.py` | `POST /api/reports`, `GET /api/reports`, `GET /api/leaderboard` |
 | `routes_owner.py` | `GET /api/owner`, `POST /api/owner/updates` |
-| `sql/`, `scripts/`, `data/` | New tables and the loader for the real venue data |
+| `sql/`, `scripts/`, `data/` | New tables, the loader for the real venue data and the sample Scout data seeder |
 | `frontend/src/` | `App.jsx` (shell), `routes.js` (screens), `screens/`, `ui/` (shared components), `index.css` (design tokens) |
 | `docs/` | One short PRD per feature |
 
@@ -74,8 +74,8 @@ Stop each server with `Ctrl+C`.
 Existing tables `venues` and `venue_features` are unchanged. Real venue data sits in a new table, `venue_real`. Scout reports and owner updates sit in two more new tables, `scout_reports` and `owner_updates`.
 
 ```bash
-python scripts/load_venue_real.py     # creates venue_real and loads data/venue_real.csv
-python scripts/create_scout_tables.py # creates scout_reports and owner_updates
+python3 scripts/load_venue_real.py     # creates venue_real and loads data/venue_real.csv
+python3 scripts/create_scout_tables.py # creates scout_reports and owner_updates
 ```
 
 Both scripts are safe to run again. The first only touches `venue_real`; the second only creates what is missing.
@@ -89,14 +89,14 @@ DELETE FROM owner_updates WHERE id = 123;
 
 ### Sample data
 
-`python scripts/seed_sample_scouts.py` fills the scout tables with about 12 sample scouts, 150 reports on about 45 venues and 8 owner updates, so the Ranks, venue profile and Owner screens have something to show. It first deletes its own earlier rows, so it is safe to run again, and it never touches real rows. Sample rows have `is_demo = true` and show a "Sample" tag in the app. To remove them:
+`python3 scripts/seed_sample_scouts.py` fills the scout tables with about 12 sample scouts, 150 reports on about 45 venues and 8 owner updates, so the Ranks, venue profile and Owner screens have something to show. It first deletes its own earlier rows, so it is safe to run again, and it never touches real rows. Sample rows have `is_demo = true` and show a "Sample" tag in the app. To remove them:
 
 ```sql
 DELETE FROM scout_reports WHERE is_demo;
 DELETE FROM owner_updates WHERE is_demo;
 ```
 
-The `is_demo` column comes from `sql/002_scout_owner.sql`, so run `python scripts/create_scout_tables.py` on a database before the code that reads it goes live there.
+The `is_demo` column comes from `sql/002_scout_owner.sql`, so run `python3 scripts/create_scout_tables.py` on a database before the code that reads it goes live there.
 
 ## Deploy
 

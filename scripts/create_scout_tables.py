@@ -1,5 +1,5 @@
 """Create the scout_reports and owner_updates tables.
-Run from the repo root:  python scripts/create_scout_tables.py
+Run from the repo root:  python3 scripts/create_scout_tables.py
 Uses DATABASE_URL from .env. Safe to run again: it only creates what is missing.
 """
 import os

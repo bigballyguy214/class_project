@@ -1,5 +1,5 @@
 """Fill scout_reports and owner_updates with SAMPLE rows so every screen has something to show.
-Run from the repo root:  python scripts/seed_sample_scouts.py
+Run from the repo root:  python3 scripts/seed_sample_scouts.py
 Uses DATABASE_URL from .env. Sample rows have is_demo = true and the app labels them "Sample".
 Safe to run again: it deletes the old sample rows first and never touches real rows.
 Same random seed every time, so the reports are the same apart from their timestamps.
