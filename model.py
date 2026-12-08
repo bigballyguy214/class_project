@@ -1,0 +1,121 @@
+"""The fitted model and the decision rule. Nothing is fitted in this repo.
+
+Model v2: a linear regression fitted on real Google review ratings of these venues (2 x stars, so 2 to 10).
+The numbers below are copied from v2/outputs/model_v2.json in the model repo:
+https://github.com/bigballyguy214/V1_model
+"""
+import math
+
+MODEL_VERSION = "v2"
+
+INTERCEPT = 3.1578160367180805
+WEIGHTS = {
+    "genre_match": 0.1584177613351026,
+    "vibe_match": 0.04522328303913316,
+    "size_match": 0.03616169034012683,
+    "over_budget": -0.10518546529314271,
+    "different_borough": -0.034377180386737434,
+    "wait_over_limit_min": -0.004805752422133795,
+    "crowd_age_match": 0.10068805912412698,
+    "venue_rating": 1.348609268180925,
+    "log_reviews": -0.011220771817874642,
+}
+# Decision rule: recommend a venue when its predicted rating beats the average real rating.
+RECOMMEND_AT = 9.07634454933605
+
+# A venue's Google rating is pulled toward the city average until it has about 50 reviews,
+# so three 5-star reviews do not outrank a place with a thousand.
+PRIOR_RATING = 4.370135424091234
+PRIOR_REVIEWS = 50
+MISSING_LOG_REVIEWS = 2.611723308007342  # used when a venue has no Google match
+
+BUDGET_TIER = {"Under $40": 1, "$40-80": 2, "$80-150": 3, "$150+": 4}
+
+
+def age_band(age):
+    return "21-25" if age <= 25 else "26-34" if age <= 34 else "35+"
+
+
+def steady_rating(venue):
+    """Google rating, steadied for venues with few reviews. The city average when there is no rating."""
+    rating, count = venue["google_rating"], venue["google_review_count"]
+    if rating is None or not count:
+        return PRIOR_RATING
+    return (rating * count + PRIOR_RATING * PRIOR_REVIEWS) / (count + PRIOR_REVIEWS)
+
+
+def features_for(venue, user):
+    """Turn one venue and one user's preferences into the model's inputs.
+    A venue fact we do not have (None) never counts as a match and never as a penalty."""
+    count = venue["google_review_count"]
+    return {
+        "genre_match": int(venue["primary_genre"] == user["primary_genre_pref"]),
+        "vibe_match": int(venue["vibe"] == user["preferred_vibe"]),
+        "size_match": int(venue["capacity_band"] == user["crowd_size_pref"]),
+        "over_budget": max(0, (venue["price_tier"] or 1) - BUDGET_TIER[user["nightly_budget"]]),
+        "different_borough": int(venue["borough"] != user["home_borough"]),
+        "wait_over_limit_min": max(0.0, (venue["wait_minutes"] or 0) - user["max_line_wait_min"]),
+        "crowd_age_match": int(venue["crowd_age_band"] in (age_band(user["age"]), "mixed")),
+        "venue_rating": steady_rating(venue),
+        "log_reviews": math.log10(count) if count else MISSING_LOG_REVIEWS,
+    }
+
+
+def predict(features):
+    """Predicted rating out of 10."""
+    score = INTERCEPT + sum(WEIGHTS[name] * features[name] for name in WEIGHTS)
+    return max(2.0, min(10.0, score))
+
+
+def reasons(venue, features):
+    """Plain-language reasons for the score: what fits, and what to watch."""
+    good, watch = [], []
+    if features["genre_match"]:
+        good.append(f"Plays your music ({venue['primary_genre']})")
+    if features["vibe_match"]:
+        good.append(f"Your vibe: {venue['vibe']}")
+    if features["size_match"]:
+        good.append("The crowd size you like")
+    if features["crowd_age_match"]:
+        good.append("Crowd around your age")
+    rating, count = venue["google_rating"], venue["google_review_count"]
+    if rating and count and count >= 50 and rating >= 4.5:
+        good.append(f"Rated {rating:.1f} by {count:,} people on Google")
+    elif rating and rating < 4.0:
+        watch.append(f"Rated {rating:.1f} on Google")
+    elif not count or count < 50:
+        watch.append("Few reviews so far")
+    if features["over_budget"]:
+        watch.append("Pricier than your budget")
+    elif venue["price_tier"]:
+        good.append("Within your budget")
+    if features["wait_over_limit_min"]:
+        watch.append(f"About {round(features['wait_over_limit_min'])} min over your line limit")
+    elif venue["wait_minutes"] is not None:
+        good.append("Line within your limit")
+    if features["different_borough"]:
+        watch.append(f"In {venue['borough']}, not your borough")
+    else:
+        good.append("In your borough")
+    return {"good": good, "watch": watch}
+
+
+def fits_picks(features):
+    """True when the venue has the music or the vibe the user asked for and stays inside their budget and line limit.
+    Tonight's pick is chosen among these, so a top-rated place of the wrong kind cannot win."""
+    return bool(
+        (features["genre_match"] or features["vibe_match"])
+        and features["over_budget"] == 0
+        and features["wait_over_limit_min"] == 0
+    )
+
+
+def score_venue(venue, user):
+    features = features_for(venue, user)
+    score = predict(features)
+    return {
+        "score": round(score, 2),
+        "recommend": score >= RECOMMEND_AT,
+        "fits": fits_picks(features),
+        "reasons": reasons(venue, features),
+    }
