@@ -1,0 +1,6 @@
+.admin .page-title, .admin .meta, .admin-claim h2, .admin-claim p { margin: 0; }
+.admin-facts { margin: 0; }
+.admin-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-proof { white-space: pre-wrap; padding: var(--s-3); border-radius: var(--r-control); background: var(--surface-2); }
+.admin-actions { display: flex; gap: var(--s-2); }
+.admin-actions .button { flex: 1; }

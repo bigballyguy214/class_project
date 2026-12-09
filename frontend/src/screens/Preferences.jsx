@@ -3,6 +3,7 @@ import { getJSON } from "../api";
 import { MULTI_FIELDS, PRIORITIES, PRIORITY_WORDS, loadPrefs, savePrefs } from "../prefs";
 import { go } from "../router";
 import ChipGroup, { MultiChipGroup } from "../ui/ChipGroup";
+import Icon from "../ui/Icon";
 import Segmented from "../ui/Segmented";
 import Skeleton from "../ui/Skeleton";
 import { ErrorNote } from "../ui/States";
@@ -53,7 +54,50 @@ function startValues(choices) {
     if ([0, 1, 2].includes(saved.priorities?.[key])) priorities[key] = saved.priorities[key];
   }
   values.priorities = priorities;
+  values.location = saved.location || null;
   return values;
+}
+
+// Optional exact location, rounded to about 100 m and kept only in this browser.
+// With it, "Close to me" uses real distance instead of the borough.
+function LocationToggle({ value, onChange }) {
+  const [status, setStatus] = useState("");
+  function locate() {
+    if (!navigator.geolocation) {
+      setStatus("This browser cannot share a location.");
+      return;
+    }
+    setStatus("Finding you...");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        if (latitude < 40.3 || latitude > 41.2 || longitude < -74.6 || longitude > -73.4) {
+          setStatus("You look outside New York, so we will use your borough instead.");
+          return;
+        }
+        onChange({ lat: Number(latitude.toFixed(3)), lon: Number(longitude.toFixed(3)) });
+        setStatus("");
+      },
+      () => setStatus("We could not get your location. Your borough still works."),
+      { timeout: 10000, maximumAge: 600000 }
+    );
+  }
+  return (
+    <div className="prefs-location">
+      {value ? (
+        <>
+          <p className="prefs-location-on"><Icon name="map" size={16} /> Using your exact location for distance</p>
+          <button type="button" className="button button-text" onClick={() => onChange(null)}>Stop using it</button>
+        </>
+      ) : (
+        <button type="button" className="button button-secondary" onClick={locate}>
+          <Icon name="map" size={16} /> Use my exact location
+        </button>
+      )}
+      {status && <p className="field-hint" role="status">{status}</p>}
+      {!value && <p className="field-hint">Optional. Ranks by real distance. It stays on this device.</p>}
+    </div>
+  );
 }
 
 // "What matters most": one row per factor, Don't mind / Normal / Top.
@@ -116,12 +160,13 @@ function PrefsForm({ choices }) {
           value={values.max_line_wait_min} onChange={set("max_line_wait_min")} format={lineText} />
         <ChipGroup label="Where are you coming from?" options={choices.home_borough} value={values.home_borough}
           onChange={set("home_borough")} />
+        <LocationToggle value={values.location} onChange={set("location")} />
         <AgeStepper ages={choices.age} value={values.age} onChange={set("age")} />
         <PriorityRows value={values.priorities} onChange={set("priorities")} />
       </div>
       <div className="sticky-actions">
         <button type="submit" className="button button-primary">Show my night</button>
-        <button type="button" className="button button-text" onClick={() => setValues({ ...DEFAULTS, priorities: DEFAULT_PRIORITIES })}>
+        <button type="button" className="button button-text" onClick={() => setValues({ ...DEFAULTS, priorities: DEFAULT_PRIORITIES, location: null })}>
           Reset
         </button>
       </div>

@@ -12,7 +12,8 @@ CARD_FIELDS = (
     "osm_id", "name", "amenity", "borough", "primary_genre", "vibe", "capacity_band",
     "price_tier", "wait_minutes", "google_rating", "google_review_count", "price_pp_usd", "google_place_id",
 )
-SORTS = ("match", "rating", "name")
+SORTS = ("match", "rating", "name", "distance")
+MAX_IDS = 200  # saved venues sent with ?ids=
 
 
 def number_arg(name, default, low, high):
@@ -78,12 +79,20 @@ def browse():
         abort(400, "Invalid sort")
     if sort == "match" and not user:
         abort(400, "Sorting by match needs your preferences")
+    if sort == "distance" and not (user and user["location"]):
+        abort(400, "Sorting by distance needs your location")
+    ids = request.args.getlist("ids")
+    if len(ids) > MAX_IDS:
+        abort(400, f"At most {MAX_IDS} ids")
+    only_ids = set(ids) if "ids" in request.args else None  # saved venues; an empty list means none
 
     day = hours.tonight_day()
     only_open = request.args.get("open") == "1"  # only venues whose hours say they are open tonight
     items = []
     for venue in venues:
         if venue["closed"] or q not in (venue["name"] or "").lower():
+            continue
+        if only_ids is not None and venue["osm_id"] not in only_ids:
             continue
         if any(venue[key] not in values for key, values in filters.items()):
             continue
@@ -97,10 +106,13 @@ def browse():
         item["rank"] = match["rank"] if match else None  # uncapped score, for sorting
         item["recommend"] = ("yes" if match["recommend"] else "no") if match else None
         item["reasons"] = match["reasons"] if match else None
+        item["distance_km"] = match["distance_km"] if match else None
         items.append(item)
 
     if sort == "match":
         items.sort(key=lambda item: (-item["rank"], item["name"].lower()))
+    elif sort == "distance":
+        items.sort(key=lambda item: (item["distance_km"] is None, item["distance_km"] or 0, item["name"].lower()))
     elif sort == "rating":
         items.sort(key=rating_order)
     else:

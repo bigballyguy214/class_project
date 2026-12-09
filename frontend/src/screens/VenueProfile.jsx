@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { getJSON } from "../api";
 import { pricePerPerson, titleCase, wait } from "../format";
-import { hasPrefs, loadPrefs, prefsQuery } from "../prefs";
+import { hasPrefs, isSaved, loadPrefs, prefsQuery, toggleSaved } from "../prefs";
 import { go, href } from "../router";
 import Icon from "../ui/Icon";
 import Reasons from "../ui/Reasons";
 import ScoreBadge from "../ui/ScoreBadge";
 import Skeleton from "../ui/Skeleton";
 import { ErrorNote } from "../ui/States";
+import { useToast } from "../ui/Toast";
 import useLoad from "../ui/useLoad";
 import VenuePhoto from "../ui/VenuePhoto";
 import VenueLive from "./VenueLive";
@@ -137,6 +138,47 @@ function FitCard({ match }) {
   );
 }
 
+// Save to this device, and share a link (the phone's share sheet, or copy the link where there is none).
+function SaveShare({ venue }) {
+  const [saved, setSaved] = useState(() => isSaved(venue.osm_id));
+  const { toast, show } = useToast();
+  const link = `${window.location.origin}/${href("/venue", { osm_id: venue.osm_id })}`;
+
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: venue.name, text: `${venue.name} on Nightlife Autopilot`, url: link });
+      } catch {
+        // Closing the share sheet is not an error.
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      show("Link copied");
+    } catch {
+      show("Could not copy the link");
+    }
+  }
+
+  return (
+    <div className="vp-save-share">
+      <button type="button" className={`chip ${saved ? "chip-on" : ""}`} aria-pressed={saved}
+        onClick={() => {
+          const on = toggleSaved(venue.osm_id);
+          setSaved(on);
+          show(on ? "Saved. Find it under Browse, Saved." : "Removed from saved");
+        }}>
+        <Icon name="heart" size={16} /> {saved ? "Saved" : "Save"}
+      </button>
+      <button type="button" className="chip" onClick={share}>
+        <Icon name="share" size={16} /> Share
+      </button>
+      {toast}
+    </div>
+  );
+}
+
 function VenueSkeleton() {
   return (
     <div className="vp-skeleton">
@@ -180,6 +222,7 @@ export default function VenueProfile({ params }) {
         </div>
         {match && <ScoreBadge score={match.score} size="lg" />}
       </header>
+      <SaveShare key={venue.osm_id} venue={venue} />
       {venue.closed && <p className="banner-error" role="alert">Google lists this venue as permanently closed.</p>}
       <div className="vp-grid">
         <div className="stack">

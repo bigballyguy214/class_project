@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.3 (December 9, 2026): live data, distance, saved venues, owner tools, tests
+
+- **Scout reports count in the score.** Reports from the last 2 hours replace a venue's typical wait with the line scouts saw, and add a reason such as "Scouted 12 min ago: line about 20 min, crowd 4 of 5". Sample reports never count.
+- **Scouts fill in missing music.** When Google reviews name no genre, the genre named most in the last 30 days of scout reports (at least 2) is used for matching and Browse, and reads "Scouts hear your music".
+- **Real distance.** "Use my exact location" in Set the vibe (optional, rounded to about 100 m, kept on the device). With it, distance replaces "a different borough" (5 km counts like another borough), cards show "1.2 km", and Browse can sort by Nearest (`lat`, `lon`, `sort=distance`).
+- **Saved venues and sharing.** Save a venue from its page; Browse has a Saved filter (`/api/browse?ids=`). Share opens the phone's share sheet, or copies the link.
+- **Weekly regulars.** Verified owners set what happens every week ("Fridays: house DJs from 10 PM"). Guests see them on the venue page, tonight's first (`POST /api/owner/regulars`, table `owner_regulars`).
+- **Claim review in the app.** `#/admin` lists pending, approved and rejected claims with Approve and Reject buttons. Turned on by setting `ADMIN_KEY` on the server; the team enters that key on the page.
+- **Tests.** `tests/` covers the model rules and the API (multi-picks, priorities, distance, saved, owner verification, regulars, claim review, live reports). They run on every push to main through GitHub Actions, which also builds the frontend.
+
 ## v2.2 (December 9, 2026): feedback fixes
 
 - **Pick several music genres and vibes.** "Set the vibe" and the Browse filters take any number of genres and vibes. Browse keeps the filter sheet open while you pick, and shows venues playing any of them. The API takes the parameter once per value (`?primary_genre_pref=A&primary_genre_pref=B`, `?genre=A&genre=B`). Picks saved in the old one-genre format are converted on load.

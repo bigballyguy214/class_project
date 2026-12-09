@@ -21,7 +21,7 @@ function summary(prefs) {
     prefs.preferred_vibe.join(" or "),
     rangeText(prefs.nightly_budget),
     `${lineText(prefs.max_line_wait_min)} line`,
-    `from ${prefs.home_borough}`,
+    prefs.location ? "near you" : `from ${prefs.home_borough}`,
   ].join(", ");
   const top = PRIORITIES.filter(({ key }) => prefs.priorities?.[key] === 2).map(({ label }) => label);
   return top.length ? `${text} · Top: ${top.join(", ")}` : text;

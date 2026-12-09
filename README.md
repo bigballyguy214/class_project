@@ -11,7 +11,10 @@ Live: https://app-production-421d9b9a.up.railway.app
 - **Browse.** Search all venues by name and filter by borough, music and vibe (several at once), price and type, sorted by your match score.
 - **Scout.** A ten-second report on what a venue is like right now (crowd, dancing, line, cover, music). Reports earn points and show on the venue's profile.
 - **Ranks.** The scouts with the most points.
-- **Venues.** A venue sees its scout reports for the week. After its owner is verified, it can post tonight's update (cover, DJ, offer), shown with a Verified badge.
+- **Venues.** A venue sees its scout reports for the week. After its owner is verified, it can post tonight's update (cover, DJ, offer) and weekly regulars, shown with a Verified badge.
+- **Live data.** Scout reports from the last 2 hours replace the typical wait in the match, and scouts' music fills in venues Google reviews say nothing about.
+- **Distance.** Optionally share your exact location to rank by real distance and sort Browse by Nearest.
+- **Saved and share.** Save venues on your device, filter Browse to them, and share a venue link.
 - **Photos.** Each venue shows its Google photo when the server has a Google Maps key, and a cover in its vibe colours otherwise.
 
 The predicted rating comes from model v2, a linear regression fitted on real Google review ratings of these venues. Your priorities scale its terms: Top counts a factor three times, Don't mind leaves it out, and all Normal is the plain model. Fitting and evaluation live in the model repo, [V1_model](https://github.com/bigballyguy214/V1_model) (`v2/`). This repo only holds the fitted numbers and the decision rule, in `model.py`.
@@ -65,11 +68,12 @@ Stop each server with `Ctrl+C`.
 | `routes_tonight.py` | `GET /api/venues` (the model endpoint, same path as v1), `GET /api/venue`, `GET /api/choices` |
 | `routes_browse.py` | `GET /api/browse`: search, filters, sorting and paging |
 | `routes_scout.py` | `POST /api/reports`, `GET /api/reports`, `GET /api/leaderboard` |
-| `routes_owner.py` | `GET /api/owner`, `POST /api/owner/claims` (ask to be verified), `POST /api/owner/updates` (verified owners only) |
+| `routes_owner.py` | `GET /api/owner`, `POST /api/owner/claims` (ask to be verified), `POST /api/owner/updates` and `POST /api/owner/regulars` (verified owners only), `GET/POST /api/admin/claims` (team review) |
 | `routes_photos.py` | `GET /api/photo`: the venue's Google photo, through the server so the key stays private |
 | `sql/`, `scripts/`, `data/` | New tables, the loader for the real venue data, the sample Scout data seeder and the owner claim review script |
 | `frontend/src/` | `App.jsx` (shell), `routes.js` (screens), `screens/`, `ui/` (shared components), `index.css` (design tokens) |
 | `docs/` | One short PRD per feature |
+| `tests/` | Model and API tests (see Tests below) |
 
 ## Database
 
@@ -99,7 +103,9 @@ python3 scripts/review_owner_claims.py approve 12
 python3 scripts/review_owner_claims.py reject 12 "Could not reach the venue"
 ```
 
-The `owner_claims` table (`sql/003_owner_claims.sql`) is created on the app's first owner request, or by the review script.
+Or review in the app: set `ADMIN_KEY` on the Railway app service to a long random value, share it with the team, and open `#/admin` (also linked at the bottom of the Venues tab). Without `ADMIN_KEY` the page stays off.
+
+The `owner_claims` and `owner_regulars` tables (`sql/003_owner_claims.sql`) are created on the app's first owner request, or by the review script.
 
 ### Sample data
 
@@ -111,6 +117,17 @@ DELETE FROM owner_updates WHERE is_demo;
 ```
 
 The `is_demo` column comes from `sql/002_scout_owner.sql`, so run `python3 scripts/create_scout_tables.py` on a database before the code that reads it goes live there.
+
+## Tests
+
+The API tests need an empty Postgres database on your own machine (they create tables and write rows, and refuse any remote database):
+
+```bash
+pip install -r requirements-dev.txt
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/test python3 -m pytest -q
+```
+
+Without `TEST_DATABASE_URL` only the model tests run. GitHub Actions runs all of them, and builds the frontend, on every push to `main` (`.github/workflows/test.yml`).
 
 ## Deploy
 

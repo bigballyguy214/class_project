@@ -2,6 +2,7 @@
 const PREFS_KEY = "nightlife.prefs";
 const SCOUT_KEY = "nightlife.scout";
 const OWNER_KEYS = "nightlife.ownerKeys";
+const SAVED_KEY = "nightlife.saved";
 
 export const PREF_FIELDS = [
   "age", "home_borough", "primary_genre_pref", "preferred_vibe",
@@ -65,6 +66,10 @@ export function prefsQuery(prefs = loadPrefs()) {
   for (const { key, param } of PRIORITIES) {
     if (priorities[key] !== undefined && priorities[key] !== 1) query[param] = priorities[key];
   }
+  if (prefs.location) {
+    query.lat = prefs.location.lat;
+    query.lon = prefs.location.lon;
+  }
   return query;
 }
 
@@ -89,4 +94,22 @@ export function forgetOwnerKey(osmId) {
   const keys = read(OWNER_KEYS) || {};
   delete keys[osmId];
   write(OWNER_KEYS, keys);
+}
+
+// Saved venues: a list of osm ids, newest first.
+export function loadSaved() {
+  const saved = read(SAVED_KEY);
+  return Array.isArray(saved) ? saved : [];
+}
+
+export function isSaved(osmId) {
+  return loadSaved().includes(osmId);
+}
+
+// Adds or removes the venue; returns whether it is saved now.
+export function toggleSaved(osmId) {
+  const saved = loadSaved();
+  const on = !saved.includes(osmId);
+  write(SAVED_KEY, on ? [osmId, ...saved].slice(0, 200) : saved.filter((id) => id !== osmId));
+  return on;
 }

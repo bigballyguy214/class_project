@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getJSON } from "../api";
-import { PREF_FIELDS, hasPrefs, prefsQuery } from "../prefs";
+import { PREF_FIELDS, hasPrefs, loadSaved, prefsQuery } from "../prefs";
 import { go, href } from "../router";
 import Icon from "../ui/Icon";
 import Skeleton from "../ui/Skeleton";
@@ -18,6 +18,7 @@ const SORTS = [
   { value: "match", label: "Match", said: "match" },
   { value: "rating", label: "Rating", said: "rating" },
   { value: "name", label: "Name A to Z", said: "name" },
+  { value: "distance", label: "Nearest", said: "distance" },
 ];
 
 // Loads the first page for a query, and more pages on request. Old results stay on screen if a request fails.
@@ -66,7 +67,7 @@ export default function Browse({ params }) {
     if (!hasPrefs()) return null;
     return prefsQuery();
   });
-  const sorts = prefs ? SORTS : SORTS.filter((item) => item.value !== "match");
+  const sorts = SORTS.filter((item) => (item.value === "match" ? prefs : item.value === "distance" ? prefs?.lat : true));
   const sort = sorts.some((item) => item.value === params.sort) ? params.sort : sorts[0].value;
 
   // The URL is the source of truth for filters, search and sort.
@@ -77,7 +78,10 @@ export default function Browse({ params }) {
   const apiFilters = Object.fromEntries(
     Object.entries(filters).map(([key, value]) => [key, MULTI_FILTERS.includes(key) ? splitValues(value) : value])
   );
-  const list = useBrowseList({ ...apiFilters, q: search, sort }, prefs);
+  // Saved: only the venues saved on this device ("-" when there are none, so the list comes back empty).
+  const savedOnly = params.saved === "1";
+  const savedIds = savedOnly ? (loadSaved().length ? loadSaved() : ["-"]) : undefined;
+  const list = useBrowseList({ ...apiFilters, q: search, sort, ids: savedIds }, prefs);
 
   const [choices, choicesError] = useChoices();
   const sheet = useSheet();
@@ -105,7 +109,7 @@ export default function Browse({ params }) {
   }, [text]);
 
   const sortLabel = sorts.find((item) => item.value === sort).said;
-  const anythingOn = activeCount > 0 || search !== "";
+  const anythingOn = activeCount > 0 || search !== "" || savedOnly;
 
   return (
     <div className="screen browse">
@@ -145,6 +149,10 @@ export default function Browse({ params }) {
         <button type="button" className={`chip ${activeCount ? "chip-on" : ""}`} aria-haspopup="dialog" onClick={() => sheet.show()}>
           {activeCount ? `Filters (${activeCount})` : "Filters"}
         </button>
+        <button type="button" className={`chip ${savedOnly ? "chip-on" : ""}`} aria-pressed={savedOnly}
+          onClick={() => update({ saved: savedOnly ? "" : "1" })}>
+          <Icon name="heart" size={16} /> Saved
+        </button>
         {SECTIONS.map(({ key, name }) => (
           <button
             key={key}
@@ -166,6 +174,7 @@ export default function Browse({ params }) {
           choices={choices}
           choicesError={choicesError}
           filters={filters}
+          savedOnly={savedOnly}
           onChange={(key, value) => update({ [key]: value })}
           onReset={() => clear(FILTER_KEYS)}
           total={list.total}
@@ -186,7 +195,7 @@ export default function Browse({ params }) {
                 </p>
               )}
               {anythingOn && (
-                <button type="button" className="button button-text" onClick={() => clear([...FILTER_KEYS, "q"])}>
+                <button type="button" className="button button-text" onClick={() => clear([...FILTER_KEYS, "q", "saved"])}>
                   Clear filters
                 </button>
               )}
@@ -231,12 +240,18 @@ export default function Browse({ params }) {
             </ul>
           )}
 
-          {!list.loading && !list.error && list.total === 0 && (
+          {!list.loading && !list.error && list.total === 0 && savedOnly && !loadSaved().length && (
+            <EmptyState
+              title="Nothing saved yet"
+              body="Tap Save on a venue page to keep it here."
+            />
+          )}
+          {!list.loading && !list.error && list.total === 0 && !(savedOnly && !loadSaved().length) && (
             <EmptyState
               title="No venues match"
               body="Check the spelling or clear filters."
               action={
-                <button type="button" className="button button-secondary" onClick={() => clear([...FILTER_KEYS, "q"])}>Clear</button>
+                <button type="button" className="button button-secondary" onClick={() => clear([...FILTER_KEYS, "q", "saved"])}>Clear</button>
               }
             />
           )}

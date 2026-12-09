@@ -48,6 +48,29 @@ FACTOR_TERMS = {
 TERM_CENTER = {"venue_rating": PRIOR_RATING}
 
 
+# With the user's exact location, distance replaces "a different borough": FAR_KM away counts like
+# another borough (the fitted weight), and the term stops growing at twice that.
+FAR_KM = 5.0
+
+
+def distance_km(venue, location):
+    """Straight-line distance in km, or None without both points."""
+    if not location or venue.get("lat") is None or venue.get("lon") is None:
+        return None
+    lat1, lon1 = map(math.radians, location)
+    lat2, lon2 = math.radians(venue["lat"]), math.radians(venue["lon"])
+    a = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(a))
+
+
+def expected_wait(venue):
+    """Scouts' line from the last 2 hours when there is one, otherwise the typical wait from Google reviews."""
+    live = venue.get("live")
+    if live and live["line_minutes"] is not None:
+        return live["line_minutes"]
+    return venue["wait_minutes"]
+
+
 def age_band(age):
     return "21-25" if age <= 25 else "26-34" if age <= 34 else "35+"
 
@@ -64,13 +87,15 @@ def features_for(venue, user):
     """Turn one venue and one user's preferences into the model's inputs.
     A venue fact we do not have (None) never counts as a match and never as a penalty."""
     count = venue["google_review_count"]
+    km = distance_km(venue, user.get("location"))
+    away = min(km / FAR_KM, 2.0) if km is not None else int(venue["borough"] != user["home_borough"])
     return {
         "genre_match": int(venue["primary_genre"] in user["primary_genre_pref"]),
         "vibe_match": int(venue["vibe"] in user["preferred_vibe"]),
         "size_match": int(venue["capacity_band"] == user["crowd_size_pref"]),
         "over_budget": max(0, (venue["price_tier"] or 1) - BUDGET_TIER[user["nightly_budget"]]),
-        "different_borough": int(venue["borough"] != user["home_borough"]),
-        "wait_over_limit_min": max(0.0, (venue["wait_minutes"] or 0) - user["max_line_wait_min"]),
+        "different_borough": away,
+        "wait_over_limit_min": max(0.0, (expected_wait(venue) or 0) - user["max_line_wait_min"]),
         "crowd_age_match": int(venue["crowd_age_band"] in (age_band(user["age"]), "mixed")),
         "venue_rating": steady_rating(venue),
         "log_reviews": math.log10(count) if count else MISSING_LOG_REVIEWS,
@@ -94,11 +119,18 @@ def predict(features, priorities=None):
     return max(2.0, min(10.0, raw_score(features, priorities)))
 
 
-def reasons(venue, features):
+def reasons(venue, features, user):
     """Plain-language reasons for the score: what fits, and what to watch."""
     good, watch = [], []
+    live = venue.get("live")
+    if live:
+        when = "just now" if live["minutes_ago"] < 1 else f"{live['minutes_ago']} min ago"
+        busy = f", crowd {live['crowd']:g} of 5" if live["crowd"] is not None else ""
+        line = "no line" if not live["line_minutes"] else f"line about {live['line_minutes']} min"
+        (watch if features["wait_over_limit_min"] else good).append(f"Scouted {when}: {line}{busy}")
     if features["genre_match"]:
-        good.append(f"Plays your music ({venue['primary_genre']})")
+        heard = "Scouts hear your music" if venue.get("genre_source") == "scouts" else "Plays your music"
+        good.append(f"{heard} ({venue['primary_genre']})")
     if features["vibe_match"]:
         good.append(f"Your vibe: {venue['vibe']}")
     if features["size_match"]:
@@ -116,11 +148,16 @@ def reasons(venue, features):
         watch.append("Pricier than your budget")
     elif venue["price_tier"]:
         good.append("Within your budget")
-    if features["wait_over_limit_min"]:
-        watch.append(f"About {round(features['wait_over_limit_min'])} min over your line limit")
-    elif venue["wait_minutes"] is not None:
-        good.append("Line within your limit")
-    if features["different_borough"]:
+    if not live:
+        if features["wait_over_limit_min"]:
+            watch.append(f"About {round(features['wait_over_limit_min'])} min over your line limit")
+        elif venue["wait_minutes"] is not None:
+            good.append("Line within your limit")
+    km = distance_km(venue, user.get("location"))
+    if km is not None:
+        text = f"{km:.1f} km away"
+        (watch if km > FAR_KM else good).append(text)
+    elif features["different_borough"]:
         watch.append(f"In {venue['borough']}, not your borough")
     else:
         good.append("In your borough")
@@ -144,11 +181,13 @@ def score_venue(venue, user):
     features = features_for(venue, user)
     priorities = user.get("priorities")
     raw = raw_score(features, priorities)
+    km = distance_km(venue, user.get("location"))
     score = max(2.0, min(10.0, raw))
     return {
         "score": round(score, 2),
         "rank": raw,
         "recommend": score >= RECOMMEND_AT,
         "fits": fits_picks(features, priorities),
-        "reasons": reasons(venue, features),
+        "reasons": reasons(venue, features, user),
+        "distance_km": round(km, 1) if km is not None else None,
     }

@@ -82,3 +82,8 @@
 .prefs-priorities > .field-hint {
   margin: calc(-1 * var(--s-2)) 0 0;
 }
+
+.prefs-location { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-top: calc(-1 * var(--s-3)); }
+.prefs-location-on { display: flex; align-items: center; gap: var(--s-1); margin: 0; color: var(--good); }
+.prefs-location .field-hint { margin: 0; }
+.prefs-location .button-text { margin-left: calc(-1 * var(--s-2)); }

@@ -82,7 +82,7 @@ export function useSheet() {
 }
 
 // The filter controls. A bottom sheet on phones, a fixed panel beside the list from 768px (see Browse.css).
-export default function BrowseFilters({ sheet, choices, choicesError, filters, onChange, onReset, total }) {
+export default function BrowseFilters({ sheet, choices, choicesError, filters, savedOnly, onChange, onReset, total }) {
   const options = choices && {
     borough: choices.boroughs,
     genre: choices.primary_genre_pref,
@@ -121,6 +121,10 @@ export default function BrowseFilters({ sheet, choices, choicesError, filters, o
             <>
               <div data-section="open" className="filter-section">
                 <ChipGroup label="Hours" options={["1"]} value={filters.open} onChange={pick("open")} format={() => "Open tonight"} />
+              </div>
+              <div data-section="saved" className="filter-section">
+                <ChipGroup label="Saved" options={["1"]} value={savedOnly ? "1" : ""}
+                  onChange={() => onChange("saved", savedOnly ? "" : "1")} format={() => "Saved on this device"} />
               </div>
               <div data-section="borough" className="filter-section">
                 <ChipGroup label="Borough" options={options.borough} value={filters.borough} onChange={pick("borough")} />

@@ -102,6 +102,7 @@ export default function Owner({ params }) {
             </p>
           )}
           {verified && <UpdateForm key={osmId} osmId={osmId} onPosted={retry} show={show} />}
+          {verified && <RegularsForm key={`r-${osmId}`} osmId={osmId} regulars={current.regulars || {}} show={show} />}
           <section className="stack">
             <h2 className="section-label">Live now</h2>
             {current.update ? (
@@ -112,8 +113,65 @@ export default function Owner({ params }) {
           </section>
         </>
       )}
+      <p className="meta owner-team-link"><a href={href("/admin")}>Team: review owner claims</a></p>
       {toast}
     </section>
+  );
+}
+
+const WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+// Weekly regulars: pick a day, write what happens every week, save. An empty note removes that day.
+function RegularsForm({ osmId, regulars, show }) {
+  const [saved, setSaved] = useState(regulars);
+  const [day, setDay] = useState("friday");
+  const [note, setNote] = useState(regulars.friday || "");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  function pickDay(next) {
+    setDay(next);
+    setNote(saved[next] || "");
+    setMessage("");
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const next = await postJSON("/api/owner/regulars", { osm_id: osmId, weekday: day, note: note.trim() }, keyHeader(osmId));
+      setSaved(next);
+      show(note.trim() ? `Saved for every ${day[0].toUpperCase()}${day.slice(1)}` : "Removed");
+    } catch (error) {
+      setMessage(error.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form className="card stack" onSubmit={save} noValidate>
+      <h2 className="owner-form-title">Every week</h2>
+      <p className="meta">Things that happen every week, like a DJ night or happy hour. Guests see tonight's on your page.</p>
+      <Segmented label="Day" options={WEEK} value={day} onChange={pickDay} format={(value) => value.slice(0, 2).toUpperCase()} />
+      <div className="field">
+        <label htmlFor="regular-note">Every {day[0].toUpperCase() + day.slice(1)}</label>
+        <input id="regular-note" className="input" value={note} maxLength={120}
+          placeholder="For example: House DJs from 10 PM, $6 beers until 11"
+          onChange={(event) => setNote(event.target.value)} />
+      </div>
+      {message && <p className="banner-error" role="alert">{message}</p>}
+      <button type="submit" className="button button-secondary" disabled={busy || note.trim() === (saved[day] || "")}>
+        {busy ? "Saving..." : note.trim() ? "Save" : "Remove this day"}
+      </button>
+      {Object.keys(saved).length > 0 && (
+        <ul className="owner-regulars">
+          {WEEK.filter((value) => saved[value]).map((value) => (
+            <li key={value} className="row"><span>{value[0].toUpperCase() + value.slice(1)}</span><span>{saved[value]}</span></li>
+          ))}
+        </ul>
+      )}
+    </form>
   );
 }
 

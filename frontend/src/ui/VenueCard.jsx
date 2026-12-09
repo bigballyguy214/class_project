@@ -8,7 +8,8 @@ import VenuePhoto from "./VenuePhoto";
 // Missing facts are left out of each line, so there is never a stray "·" or "null".
 export default function VenueCard({ venue, reasonLimit = 2 }) {
   const facts = [titleCase(venue.amenity), venue.borough, price(venue.price_tier)].filter(Boolean);
-  const live = [wait(venue.wait_minutes), rating(venue.google_rating, venue.google_review_count)].filter(Boolean);
+  const distance = venue.distance_km !== null && venue.distance_km !== undefined ? `${venue.distance_km} km` : "";
+  const live = [distance, wait(venue.wait_minutes), rating(venue.google_rating, venue.google_review_count)].filter(Boolean);
   const closedTonight = venue.open_tonight === false;
   return (
     <a className="venue-card venue-card-with-photo" href={href("/venue", { osm_id: venue.osm_id })}>

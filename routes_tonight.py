@@ -27,6 +27,7 @@ def card(venue, user, day):
     item["recommend"] = ("yes" if match["recommend"] else "no") if match else None
     item["fits"] = match["fits"] if match else None
     item["reasons"] = match["reasons"] if match else None
+    item["distance_km"] = match["distance_km"] if match else None
     return item
 
 

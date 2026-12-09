@@ -19,3 +19,13 @@ CREATE INDEX IF NOT EXISTS owner_claims_venue ON owner_claims (osm_id, status);
 
 -- Which updates came from a verified owner. Updates posted before verification existed stay unverified.
 ALTER TABLE owner_updates ADD COLUMN IF NOT EXISTS claim_id integer REFERENCES owner_claims (id);
+
+-- Weekly regulars a verified owner sets once, e.g. Friday: "House DJs from 10 PM, $6 beers until 11".
+CREATE TABLE IF NOT EXISTS owner_regulars (
+  osm_id text NOT NULL,
+  weekday text NOT NULL CHECK (weekday IN ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')),
+  note text NOT NULL,
+  claim_id integer NOT NULL REFERENCES owner_claims (id),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (osm_id, weekday)
+);

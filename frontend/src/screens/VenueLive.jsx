@@ -65,18 +65,43 @@ function ReportList({ reports }) {
   );
 }
 
+const WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const dayName = (day) => day[0].toUpperCase() + day.slice(1);
+
+// The owner's weekly regulars, tonight's first.
+function Regulars({ regulars, tonight }) {
+  const days = WEEK.filter((day) => regulars[day]);
+  const ordered = [...days.filter((day) => day === tonight), ...days.filter((day) => day !== tonight)];
+  return (
+    <div className="card live-card">
+      <p className="live-title">Every week <span className="live-verified"><Icon name="badge" size={16} /> From the venue</span></p>
+      <ul className="live-regulars">
+        {ordered.map((day) => (
+          <li key={day} className="row">
+            <span>{day === tonight ? <strong>Tonight</strong> : `${dayName(day)}s`}</span>
+            <span className="live-value">{regulars[day]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // "Tonight" block for the venue profile. Draws nothing unless there is real data,
 // and nothing while loading or on error, so it can never break the page around it.
 export default function VenueLive({ osmId }) {
   const owner = useLoad(() => getJSON("/api/owner", { osm_id: osmId }), [osmId]);
   const reports = useLoad(() => getJSON("/api/reports", { osm_id: osmId }), [osmId]);
   const update = owner.data ? owner.data.update : null;
+  const regulars = (owner.data && owner.data.regulars) || {};
+  const hasRegulars = Object.keys(regulars).length > 0;
   const list = reports.data || [];
-  if (!update && list.length === 0) return null;
+  if (!update && list.length === 0 && !hasRegulars) return null;
   return (
     <section className="stack" aria-label="Tonight">
       <h2 className="section-label">Tonight</h2>
       {update && <UpdateCard update={update} />}
+      {hasRegulars && <Regulars regulars={regulars} tonight={owner.data.tonight_day} />}
       {list.length > 0 && <ReportList reports={list} />}
     </section>
   );

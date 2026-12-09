@@ -1,4 +1,5 @@
 // Every screen in the app. `tab` puts it in the tab bar, with that icon.
+import Admin from "./screens/Admin";
 import Browse from "./screens/Browse";
 import Leaderboard from "./screens/Leaderboard";
 import Owner from "./screens/Owner";
@@ -15,4 +16,5 @@ export const ROUTES = [
   { path: "/owner", label: "Venues", tab: "store", Screen: Owner },
   { path: "/prefs", label: "Set the vibe", Screen: Preferences },
   { path: "/venue", label: "Venue", Screen: VenueProfile },
+  { path: "/admin", label: "Review claims", Screen: Admin },
 ];

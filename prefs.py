@@ -31,6 +31,8 @@ PRIORITIES = {
     "rating": "w_rating",
 }
 PRIORITY_LEVELS = (0, 1, 2)
+# Optional exact location (?lat=40.72&lon=-73.99). Only points around New York are accepted.
+NYC_BOX = {"lat": (40.3, 41.2), "lon": (-74.6, -73.4)}
 
 
 def read_multi(key):
@@ -55,6 +57,20 @@ def read_priorities():
     return levels
 
 
+def read_location():
+    """(lat, lon) when both are given, None when neither is. 400 if only one, or outside the New York area."""
+    lat, lon = request.args.get("lat"), request.args.get("lon")
+    if not lat and not lon:
+        return None
+    try:
+        point = (float(lat), float(lon))
+    except (TypeError, ValueError):
+        abort(400, "Invalid location")
+    if not all(low <= value <= high for value, (low, high) in zip(point, NYC_BOX.values())):
+        abort(400, "Location must be in the New York area")
+    return point
+
+
 def user_from_request():
     """Read and check all 7 preferences (and the optional priorities). 400 if any is missing or not allowed."""
     user = {}
@@ -67,6 +83,7 @@ def user_from_request():
             abort(400, f"Invalid {key}")
         user[key] = value
     user["priorities"] = read_priorities()
+    user["location"] = read_location()
     return user
 
 

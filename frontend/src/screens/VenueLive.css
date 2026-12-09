@@ -11,3 +11,7 @@
 .live-reports .meta { margin-top: 2px; }
 
 .live-verified { display: inline-flex; align-items: center; gap: 2px; margin-left: var(--s-2); color: var(--good); font-size: var(--fs-13); font-weight: 600; vertical-align: middle; }
+
+.live-regulars { list-style: none; margin: 0; padding: 0; }
+.live-regulars .row { gap: var(--s-3); align-items: flex-start; }
+.live-regulars .live-value { text-align: right; }

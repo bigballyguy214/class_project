@@ -17,3 +17,5 @@
 .owner-proof { min-height: 88px; padding-top: var(--s-2); resize: vertical; font: inherit; }
 .owner-status p { margin: 0; }
 .owner-start-over { align-self: flex-start; margin-left: calc(-1 * var(--s-2)); }
+.owner-regulars { list-style: none; margin: 0; padding: 0; }
+.owner-team-link { text-align: center; }
