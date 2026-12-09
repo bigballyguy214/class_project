@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getJSON } from "../api";
 import { pricePerPerson, titleCase, wait } from "../format";
-import { PREF_FIELDS, hasPrefs, loadPrefs } from "../prefs";
+import { hasPrefs, loadPrefs, prefsQuery } from "../prefs";
 import { go, href } from "../router";
 import Icon from "../ui/Icon";
 import Reasons from "../ui/Reasons";
@@ -9,6 +9,7 @@ import ScoreBadge from "../ui/ScoreBadge";
 import Skeleton from "../ui/Skeleton";
 import { ErrorNote } from "../ui/States";
 import useLoad from "../ui/useLoad";
+import VenuePhoto from "../ui/VenuePhoto";
 import VenueLive from "./VenueLive";
 import "./VenueProfile.css";
 
@@ -17,7 +18,7 @@ const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
 // Send the user's picks along when they have set them, so the answer includes a match.
 function loadVenue(osmId) {
   const prefs = loadPrefs();
-  const picks = hasPrefs(prefs) ? Object.fromEntries(PREF_FIELDS.map((field) => [field, prefs[field]])) : {};
+  const picks = hasPrefs(prefs) ? prefsQuery(prefs) : {};
   return getJSON("/api/venue", { osm_id: osmId, ...picks }).catch((error) => {
     // Saved picks that are no longer valid should not hide the venue: load it without a match.
     if (!error.message.startsWith("Invalid")) throw error;
@@ -168,6 +169,7 @@ export default function VenueProfile({ params }) {
       <button type="button" className="button button-text vp-back" onClick={goBack}>
         <Icon name="back" size={20} /> Back
       </button>
+      <VenuePhoto venue={venue} size="hero" />
       <header className="vp-head">
         <div>
           <h1 className="page-title">{venue.name}</h1>
@@ -186,6 +188,11 @@ export default function VenueProfile({ params }) {
         </div>
         <Facts venue={venue} today={tonight.day} />
       </div>
+      <p className="meta vp-links">
+        <a href={mapsUrl(venue)} target="_blank" rel="noopener noreferrer">See more photos on Google Maps</a>
+        {" · "}
+        <a href={href("/owner", { osm_id: venue.osm_id })}>Own or manage this place?</a>
+      </p>
       <div className="sticky-actions">
         <a className="button button-primary" href={mapsUrl(venue)} target="_blank" rel="noopener noreferrer">
           Open in Maps

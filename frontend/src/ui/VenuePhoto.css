@@ -1,0 +1,32 @@
+/* The venue photo, or a drawn cover in the venue's vibe colours when there is no photo. */
+.venue-photo {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--from), var(--to));
+  border-radius: var(--r-control);
+}
+
+.venue-photo-thumb { width: 64px; height: 64px; }
+.venue-photo-hero { width: 100%; aspect-ratio: 16 / 9; max-height: 280px; border-radius: var(--r-card, 12px); }
+
+.venue-photo-initials {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.venue-photo-thumb .venue-photo-initials { font-size: var(--fs-20); }
+.venue-photo-hero .venue-photo-initials { font-size: 56px; }
+
+.venue-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.venue-photo img.is-shown { opacity: 1; }

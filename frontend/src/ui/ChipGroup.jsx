@@ -36,3 +36,32 @@ export default function ChipGroup({ label, options, value, onChange, format = (o
     </fieldset>
   );
 }
+
+// Wrapping chips where any number can be on, like a group of checkboxes. `value` is a list.
+// `min` keeps at least that many on (tapping the last one does nothing); the hint says why.
+export function MultiChipGroup({ label, options, value = [], onChange, format = (option) => option, hint, min = 0 }) {
+  function toggle(option) {
+    const on = value.includes(option);
+    if (on && value.length <= min) return;
+    const next = on ? value.filter((item) => item !== option) : [...value, option];
+    onChange(options.filter((item) => next.includes(item))); // keep the order of the options
+  }
+  return (
+    <fieldset className="chip-group">
+      <legend>{label}</legend>
+      <div className="chips" role="group" aria-label={label}>
+        {options.map((option) => {
+          const on = value.includes(option);
+          return (
+            <button type="button" key={String(option)} role="checkbox" aria-checked={on}
+              className={`chip ${on ? "chip-on" : ""}`} onClick={() => toggle(option)}>
+              {on && <Icon name="check" size={16} />}
+              {format(option)}
+            </button>
+          );
+        })}
+      </div>
+      {hint && <p className="field-hint">{hint}</p>}
+    </fieldset>
+  );
+}

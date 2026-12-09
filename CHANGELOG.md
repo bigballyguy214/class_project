@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.2 (December 9, 2026): feedback fixes
+
+- **Pick several music genres and vibes.** "Set the vibe" and the Browse filters take any number of genres and vibes. Browse keeps the filter sheet open while you pick, and shows venues playing any of them. The API takes the parameter once per value (`?primary_genre_pref=A&primary_genre_pref=B`, `?genre=A&genre=B`). Picks saved in the old one-genre format are converted on load.
+- **Personal priorities.** "What matters most to you?" sets Music, Vibe, Crowd, Budget, Line, Distance and Google rating to Don't mind, Normal or Top. Top counts the factor's model terms three times; Don't mind drops them, and also skips that check when choosing Tonight's pick. All Normal is exactly model v2. Sent as `w_music`, `w_vibe`, … (0, 1 or 2). Lists now sort by the uncapped score (`rank`), so venues above 10 no longer tie.
+- **Owner verification.** Owners send a claim (name, work email, role, how to check) and get a secret key kept in their browser. A teammate approves or rejects it with `scripts/review_owner_claims.py`. Only an approved owner can post updates (403 otherwise), and their updates show a Verified badge. New table `owner_claims` (`sql/003_owner_claims.sql`), created automatically on the first owner request.
+- **Owner features are easy to find.** "Venues" is now a tab, the owner screen lists what venues get before asking for anything, and every venue profile links to "Own or manage this place?".
+- **Venue pictures.** Cards, Tonight's pick and the venue profile show the venue's Google photo when `GOOGLE_MAPS_API_KEY` is set (`GET /api/photo`, through the server so the key stays private). Without a key or a photo they show a cover in the venue's vibe colours. The profile links to more photos on Google Maps.
+
 ## v2.1 (December 8, 2026): open tonight
 
 - **Tonight never picks a closed venue.** Venues whose Google hours say they are closed tonight (or close before 9 PM) are left out of the top pick and alternates. Venues with no hours on file can still be picked.

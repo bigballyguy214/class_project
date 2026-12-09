@@ -31,6 +31,22 @@ MISSING_LOG_REVIEWS = 2.611723308007342  # used when a venue has no Google match
 
 BUDGET_TIER = {"Under $40": 1, "$40-80": 2, "$80-150": 3, "$150+": 4}
 
+# Personal priorities (see prefs.PRIORITIES). Each factor scales the model terms it owns:
+# 0 = does not matter (the term is dropped), 1 = as fitted, 2 = matters most (the term counts 3 times).
+PRIORITY_SCALE = {0: 0.0, 1: 1.0, 2: 3.0}
+FACTOR_TERMS = {
+    "music": ["genre_match"],
+    "vibe": ["vibe_match"],
+    "crowd": ["size_match", "crowd_age_match"],
+    "price": ["over_budget"],
+    "line": ["wait_over_limit_min"],
+    "distance": ["different_borough"],
+    "rating": ["venue_rating"],
+}
+# A term is scaled around this value, so a priority moves venues apart without moving the whole scale.
+# The rating term is scaled around the city average, every other term around "no match / no penalty".
+TERM_CENTER = {"venue_rating": PRIOR_RATING}
+
 
 def age_band(age):
     return "21-25" if age <= 25 else "26-34" if age <= 34 else "35+"
@@ -49,8 +65,8 @@ def features_for(venue, user):
     A venue fact we do not have (None) never counts as a match and never as a penalty."""
     count = venue["google_review_count"]
     return {
-        "genre_match": int(venue["primary_genre"] == user["primary_genre_pref"]),
-        "vibe_match": int(venue["vibe"] == user["preferred_vibe"]),
+        "genre_match": int(venue["primary_genre"] in user["primary_genre_pref"]),
+        "vibe_match": int(venue["vibe"] in user["preferred_vibe"]),
         "size_match": int(venue["capacity_band"] == user["crowd_size_pref"]),
         "over_budget": max(0, (venue["price_tier"] or 1) - BUDGET_TIER[user["nightly_budget"]]),
         "different_borough": int(venue["borough"] != user["home_borough"]),
@@ -61,10 +77,21 @@ def features_for(venue, user):
     }
 
 
-def predict(features):
-    """Predicted rating out of 10."""
+def raw_score(features, priorities=None):
+    """The model's score before it is held to 2..10. Lists sort by this, so venues above 10 do not tie.
+    With priorities, each factor's terms are scaled by how much it matters to the user;
+    with none (or all normal) this is exactly model v2."""
     score = INTERCEPT + sum(WEIGHTS[name] * features[name] for name in WEIGHTS)
-    return max(2.0, min(10.0, score))
+    for factor, level in (priorities or {}).items():
+        extra = PRIORITY_SCALE[level] - 1
+        for name in FACTOR_TERMS[factor]:
+            score += extra * WEIGHTS[name] * (features[name] - TERM_CENTER.get(name, 0))
+    return score
+
+
+def predict(features, priorities=None):
+    """Predicted rating out of 10."""
+    return max(2.0, min(10.0, raw_score(features, priorities)))
 
 
 def reasons(venue, features):
@@ -100,22 +127,28 @@ def reasons(venue, features):
     return {"good": good, "watch": watch}
 
 
-def fits_picks(features):
+def fits_picks(features, priorities=None):
     """True when the venue has the music or the vibe the user asked for and stays inside their budget and line limit.
-    Tonight's pick is chosen among these, so a top-rated place of the wrong kind cannot win."""
+    Tonight's pick is chosen among these, so a top-rated place of the wrong kind cannot win.
+    A factor the user marked as not mattering (priority 0) is not checked."""
+    matters = {factor: level > 0 for factor, level in (priorities or {}).items()}
+    kind_checks = [features[term] for factor, term in (("music", "genre_match"), ("vibe", "vibe_match")) if matters.get(factor, True)]
     return bool(
-        (features["genre_match"] or features["vibe_match"])
-        and features["over_budget"] == 0
-        and features["wait_over_limit_min"] == 0
+        (not kind_checks or any(kind_checks))
+        and (not matters.get("price", True) or features["over_budget"] == 0)
+        and (not matters.get("line", True) or features["wait_over_limit_min"] == 0)
     )
 
 
 def score_venue(venue, user):
     features = features_for(venue, user)
-    score = predict(features)
+    priorities = user.get("priorities")
+    raw = raw_score(features, priorities)
+    score = max(2.0, min(10.0, raw))
     return {
         "score": round(score, 2),
+        "rank": raw,
         "recommend": score >= RECOMMEND_AT,
-        "fits": fits_picks(features),
+        "fits": fits_picks(features, priorities),
         "reasons": reasons(venue, features),
     }

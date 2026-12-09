@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { price, titleCase } from "../format";
-import ChipGroup from "../ui/ChipGroup";
+import ChipGroup, { MultiChipGroup } from "../ui/ChipGroup";
 import Icon from "../ui/Icon";
 import Segmented from "../ui/Segmented";
 
@@ -14,8 +14,17 @@ export const SECTIONS = [
   { key: "amenity", name: "Type" },
 ];
 
-// How a chosen filter value reads on a chip.
+// Music and vibe can hold several values. In the URL they are joined with "|" (no option contains one).
+export const MULTI_FILTERS = ["genre", "vibe"];
+export const splitValues = (value) => (value ? value.split("|") : []);
+
+// How a chosen filter value reads on a chip: the value, or "Music (3)" when several are on.
 export function valueLabel(key, value) {
+  if (MULTI_FILTERS.includes(key)) {
+    const values = splitValues(value);
+    const name = SECTIONS.find((section) => section.key === key).name;
+    return values.length > 1 ? `${name} (${values.length})` : values[0];
+  }
   if (key === "price") return price(Number(value));
   if (key === "amenity") return titleCase(value);
   if (key === "open") return "Open tonight";
@@ -83,6 +92,8 @@ export default function BrowseFilters({ sheet, choices, choicesError, filters, o
   const anyOn = SECTIONS.some((section) => filters[section.key]);
   // Tapping the chosen option again clears it.
   const pick = (key) => (option) => onChange(key, String(option) === filters[key] ? "" : String(option));
+  // Multi-select: the sheet stays open, so several genres can be picked in one go.
+  const pickMany = (key) => (values) => onChange(key, values.join("|"));
   const showLabel = total === null ? "Show places" : `Show ${total.toLocaleString()} ${total === 1 ? "place" : "places"}`;
 
   return (
@@ -115,11 +126,13 @@ export default function BrowseFilters({ sheet, choices, choicesError, filters, o
                 <ChipGroup label="Borough" options={options.borough} value={filters.borough} onChange={pick("borough")} />
               </div>
               <div data-section="genre" className="filter-section">
-                <ChipGroup label="Music" options={options.genre} value={filters.genre} onChange={pick("genre")} />
-                <p className="meta">Music is known for about 1 in 4 venues.</p>
+                <MultiChipGroup label="Music (pick any)" options={options.genre} value={splitValues(filters.genre)}
+                  onChange={pickMany("genre")} />
+                <p className="meta">Shows venues playing any of them. Music is known for about 1 in 4 venues.</p>
               </div>
               <div data-section="vibe" className="filter-section">
-                <ChipGroup label="Vibe" options={options.vibe} value={filters.vibe} onChange={pick("vibe")} />
+                <MultiChipGroup label="Vibe (pick any)" options={options.vibe} value={splitValues(filters.vibe)}
+                  onChange={pickMany("vibe")} />
               </div>
               <div data-section="price" className="filter-section">
                 <Segmented label="Price" options={[1, 2, 3, 4]} value={Number(filters.price) || null} onChange={pick("price")} format={price} />

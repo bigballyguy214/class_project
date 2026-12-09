@@ -1,4 +1,8 @@
-"""The 7 preference inputs: allowed values and validation."""
+"""The preference inputs: allowed values and validation.
+
+Music and vibe take one or more values (repeat the parameter: ?primary_genre_pref=A&primary_genre_pref=B).
+The priorities are optional: how much each factor counts in the match, 0 (does not matter), 1 (normal, the
+default) or 2 (matters most). Leaving them all at 1 gives the plain model v2 score."""
 from flask import abort, request
 
 CHOICES = {
@@ -14,16 +18,55 @@ CHOICES = {
     "max_line_wait_min": [10, 20, 30, 45, 60],
 }
 NUMBERS = ("age", "max_line_wait_min")
+MULTI = ("primary_genre_pref", "preferred_vibe")  # one or more values each
+
+# What the user can prioritize, and the query parameter for each.
+PRIORITIES = {
+    "music": "w_music",
+    "vibe": "w_vibe",
+    "crowd": "w_crowd",
+    "price": "w_price",
+    "line": "w_line",
+    "distance": "w_distance",
+    "rating": "w_rating",
+}
+PRIORITY_LEVELS = (0, 1, 2)
+
+
+def read_multi(key):
+    """All values given for a multi-select field, in the order of CHOICES, without repeats. 400 if none or any is not allowed."""
+    values = request.args.getlist(key)
+    if not values or any(value not in CHOICES[key] for value in values):
+        abort(400, f"Invalid {key}")
+    return [option for option in CHOICES[key] if option in values]
+
+
+def read_priorities():
+    """Priority level per factor. Missing means 1 (normal)."""
+    levels = {}
+    for factor, param in PRIORITIES.items():
+        text = request.args.get(param)
+        if text is None or text == "":
+            levels[factor] = 1
+            continue
+        if text not in {str(level) for level in PRIORITY_LEVELS}:
+            abort(400, f"Invalid {param}")
+        levels[factor] = int(text)
+    return levels
 
 
 def user_from_request():
-    """Read and check all 7 preferences from the query string. 400 if any is missing or not allowed."""
+    """Read and check all 7 preferences (and the optional priorities). 400 if any is missing or not allowed."""
     user = {}
     for key, allowed in CHOICES.items():
+        if key in MULTI:
+            user[key] = read_multi(key)
+            continue
         value = request.args.get(key, type=int) if key in NUMBERS else request.args.get(key)
         if value not in allowed:
             abort(400, f"Invalid {key}")
         user[key] = value
+    user["priorities"] = read_priorities()
     return user
 
 

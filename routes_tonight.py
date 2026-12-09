@@ -5,6 +5,7 @@ import db
 import hours
 import model
 import prefs
+import routes_photos
 
 bp = Blueprint("tonight", __name__)
 
@@ -22,6 +23,7 @@ def card(venue, user, day):
     item["open_tonight"], item["tonight_hours"] = hours.tonight(venue, day)
     match = model.score_venue(venue, user) if user else None
     item["score"] = match["score"] if match else None
+    item["rank"] = match["rank"] if match else None  # uncapped score, for sorting
     item["recommend"] = ("yes" if match["recommend"] else "no") if match else None
     item["fits"] = match["fits"] if match else None
     item["reasons"] = match["reasons"] if match else None
@@ -34,7 +36,7 @@ def venues():
     user = prefs.user_from_request()
     day = hours.tonight_day()
     ranked = [card(venue, user, day) for venue in db.all_venues() if not venue["closed"]]
-    ranked.sort(key=lambda item: item["score"], reverse=True)
+    ranked.sort(key=lambda item: item["rank"], reverse=True)
     if request.args.get("fit") == "1":
         # Tonight's pick: never a venue we know is closed tonight (no hours on file is allowed),
         # then keep only venues that fit the user's picks, unless none do
@@ -70,5 +72,8 @@ def choices():
         **prefs.CHOICES,
         "boroughs": sorted({venue["borough"] for venue in venues}),
         "amenities": sorted({venue["amenity"] for venue in venues}),
+        "priorities": list(prefs.PRIORITIES),
+        "priority_levels": list(prefs.PRIORITY_LEVELS),
+        "photos": bool(routes_photos.api_key()),
         "model_version": model.MODEL_VERSION,
     })

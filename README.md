@@ -6,14 +6,15 @@ Live: https://app-production-421d9b9a.up.railway.app
 
 ## What it does
 
-- **Tonight.** Seven quick picks (music, vibe, crowd size, budget, line limit, where you are coming from, age), then one top pick and two alternates, each with a predicted rating out of 10 and plain reasons.
+- **Tonight.** Seven quick picks (music and vibe take several choices; crowd size, budget, line limit, where you are coming from, age), plus what matters most to you, then one top pick and two alternates, each with a predicted rating out of 10 and plain reasons.
 - **Venue profile.** Real Google rating, price per person, typical wait and noise for a venue, the music and vibe reviewers describe, and why it does or does not fit you.
-- **Browse.** Search all venues by name and filter by borough, music, vibe, price and type, sorted by your match score.
+- **Browse.** Search all venues by name and filter by borough, music and vibe (several at once), price and type, sorted by your match score.
 - **Scout.** A ten-second report on what a venue is like right now (crowd, dancing, line, cover, music). Reports earn points and show on the venue's profile.
 - **Ranks.** The scouts with the most points.
-- **For venues.** A venue can see its scout reports for the week and post tonight's update (cover, DJ, offer). There is no login in this class version.
+- **Venues.** A venue sees its scout reports for the week. After its owner is verified, it can post tonight's update (cover, DJ, offer), shown with a Verified badge.
+- **Photos.** Each venue shows its Google photo when the server has a Google Maps key, and a cover in its vibe colours otherwise.
 
-The predicted rating comes from model v2, a linear regression fitted on real Google review ratings of these venues. Fitting and evaluation live in the model repo, [V1_model](https://github.com/bigballyguy214/V1_model) (`v2/`). This repo only holds the fitted numbers and the decision rule, in `model.py`.
+The predicted rating comes from model v2, a linear regression fitted on real Google review ratings of these venues. Your priorities scale its terms: Top counts a factor three times, Don't mind leaves it out, and all Normal is the plain model. Fitting and evaluation live in the model repo, [V1_model](https://github.com/bigballyguy214/V1_model) (`v2/`). This repo only holds the fitted numbers and the decision rule, in `model.py`.
 
 ## Setup
 
@@ -64,8 +65,9 @@ Stop each server with `Ctrl+C`.
 | `routes_tonight.py` | `GET /api/venues` (the model endpoint, same path as v1), `GET /api/venue`, `GET /api/choices` |
 | `routes_browse.py` | `GET /api/browse`: search, filters, sorting and paging |
 | `routes_scout.py` | `POST /api/reports`, `GET /api/reports`, `GET /api/leaderboard` |
-| `routes_owner.py` | `GET /api/owner`, `POST /api/owner/updates` |
-| `sql/`, `scripts/`, `data/` | New tables, the loader for the real venue data and the sample Scout data seeder |
+| `routes_owner.py` | `GET /api/owner`, `POST /api/owner/claims` (ask to be verified), `POST /api/owner/updates` (verified owners only) |
+| `routes_photos.py` | `GET /api/photo`: the venue's Google photo, through the server so the key stays private |
+| `sql/`, `scripts/`, `data/` | New tables, the loader for the real venue data, the sample Scout data seeder and the owner claim review script |
 | `frontend/src/` | `App.jsx` (shell), `routes.js` (screens), `screens/`, `ui/` (shared components), `index.css` (design tokens) |
 | `docs/` | One short PRD per feature |
 
@@ -87,6 +89,18 @@ DELETE FROM scout_reports WHERE lower(scout_name) = lower('the name');
 DELETE FROM owner_updates WHERE id = 123;
 ```
 
+### Owner verification
+
+An owner asks to be verified on the Venues tab (name, work email, role, and how to check they work there). Their browser keeps a secret key; the database keeps only its hash. Check each claim, for example by calling the venue's public number and asking for the person, then approve or reject it:
+
+```bash
+python3 scripts/review_owner_claims.py                 # list claims waiting for review
+python3 scripts/review_owner_claims.py approve 12
+python3 scripts/review_owner_claims.py reject 12 "Could not reach the venue"
+```
+
+The `owner_claims` table (`sql/003_owner_claims.sql`) is created on the app's first owner request, or by the review script.
+
 ### Sample data
 
 `python3 scripts/seed_sample_scouts.py` fills the scout tables with about 12 sample scouts, 150 reports on about 45 venues and 8 owner updates, so the Ranks, venue profile and Owner screens have something to show. It first deletes its own earlier rows, so it is safe to run again, and it never touches real rows. Sample rows have `is_demo = true` and show a "Sample" tag in the app. To remove them:
@@ -101,3 +115,5 @@ The `is_demo` column comes from `sql/002_scout_owner.sql`, so run `python3 scrip
 ## Deploy
 
 Railway builds from `Dockerfile` on every push to `main`. Set `DATABASE_URL` on the app service (internal Postgres host, database name `Project`). The image must not include `.env`.
+
+Optional: set `GOOGLE_MAPS_API_KEY` (a Google Cloud key with the Places API (New) turned on) to show venue photos. Each venue's first photo costs one Place Details and one Place Photo call, then the server keeps it for 12 hours. Without the key the app shows drawn covers.

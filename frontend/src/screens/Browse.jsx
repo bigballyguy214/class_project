@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getJSON } from "../api";
-import { PREF_FIELDS, hasPrefs, loadPrefs } from "../prefs";
+import { PREF_FIELDS, hasPrefs, prefsQuery } from "../prefs";
 import { go, href } from "../router";
 import Icon from "../ui/Icon";
 import Skeleton from "../ui/Skeleton";
 import { EmptyState } from "../ui/States";
 import VenueCard from "../ui/VenueCard";
 import useLoad from "../ui/useLoad";
-import BrowseFilters, { SECTIONS, useSheet, valueLabel } from "./BrowseFilters";
+import BrowseFilters, { MULTI_FILTERS, SECTIONS, splitValues, useSheet, valueLabel } from "./BrowseFilters";
 import "./Browse.css";
 
 const PAGE = 30;
@@ -64,8 +64,7 @@ export default function Browse({ params }) {
   // Saved preferences, if any. With them every card gets a match score and the list sorts by match.
   const [prefs] = useState(() => {
     if (!hasPrefs()) return null;
-    const saved = loadPrefs();
-    return Object.fromEntries(PREF_FIELDS.map((field) => [field, saved[field]]));
+    return prefsQuery();
   });
   const sorts = prefs ? SORTS : SORTS.filter((item) => item.value !== "match");
   const sort = sorts.some((item) => item.value === params.sort) ? params.sort : sorts[0].value;
@@ -74,7 +73,11 @@ export default function Browse({ params }) {
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, params[key] || ""]));
   const activeCount = FILTER_KEYS.filter((key) => filters[key]).length;
   const search = (params.q || "").trim().length >= 2 ? params.q.trim() : "";
-  const list = useBrowseList({ ...filters, q: search, sort }, prefs);
+  // Music and vibe go to the API as one parameter per value.
+  const apiFilters = Object.fromEntries(
+    Object.entries(filters).map(([key, value]) => [key, MULTI_FILTERS.includes(key) ? splitValues(value) : value])
+  );
+  const list = useBrowseList({ ...apiFilters, q: search, sort }, prefs);
 
   const [choices, choicesError] = useChoices();
   const sheet = useSheet();

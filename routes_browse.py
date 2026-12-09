@@ -10,7 +10,7 @@ bp = Blueprint("browse", __name__)
 
 CARD_FIELDS = (
     "osm_id", "name", "amenity", "borough", "primary_genre", "vibe", "capacity_band",
-    "price_tier", "wait_minutes", "google_rating", "google_review_count", "price_pp_usd",
+    "price_tier", "wait_minutes", "google_rating", "google_review_count", "price_pp_usd", "google_place_id",
 )
 SORTS = ("match", "rating", "name")
 
@@ -30,23 +30,28 @@ def number_arg(name, default, low, high):
 
 
 def read_filters(venues):
-    """Collect the filters from the query string and reject values that can never match."""
+    """Collect the filters from the query string and reject values that can never match.
+    Each filter is the set of values a venue may have. Music and vibe take several values
+    (repeat the parameter), and a venue matches if it has any of them."""
     filters = {}
     allowed = {
-        "genre": ("primary_genre", prefs.CHOICES["primary_genre_pref"]),
-        "vibe": ("vibe", prefs.CHOICES["preferred_vibe"]),
-        "borough": ("borough", sorted({v["borough"] for v in venues})),
-        "amenity": ("amenity", sorted({v["amenity"] for v in venues})),
+        "genre": ("primary_genre", prefs.CHOICES["primary_genre_pref"], True),
+        "vibe": ("vibe", prefs.CHOICES["preferred_vibe"], True),
+        "borough": ("borough", sorted({v["borough"] for v in venues}), False),
+        "amenity": ("amenity", sorted({v["amenity"] for v in venues}), False),
     }
-    for param, (key, choices) in allowed.items():
-        value = request.args.get(param)
-        if value:
-            if value not in choices:
-                abort(400, f"Invalid {param}")
-            filters[key] = value
+    for param, (key, choices, multiple) in allowed.items():
+        values = [value for value in request.args.getlist(param) if value]
+        if not values:
+            continue
+        if not multiple and len(values) > 1:
+            abort(400, f"Pick one {param}")
+        if any(value not in choices for value in values):
+            abort(400, f"Invalid {param}")
+        filters[key] = set(values)
     price = number_arg("price", None, 1, 4)
     if price:
-        filters["price_tier"] = price
+        filters["price_tier"] = {price}
     if request.args.get("open") not in (None, "", "1"):
         abort(400, "Invalid open")
     return filters
@@ -80,7 +85,7 @@ def browse():
     for venue in venues:
         if venue["closed"] or q not in (venue["name"] or "").lower():
             continue
-        if any(venue[key] != value for key, value in filters.items()):
+        if any(venue[key] not in values for key, values in filters.items()):
             continue
         open_tonight, tonight_hours = hours.tonight(venue, day)
         if only_open and open_tonight is not True:
@@ -89,12 +94,13 @@ def browse():
         item["open_tonight"], item["tonight_hours"] = open_tonight, tonight_hours
         match = model.score_venue(venue, user) if user else None
         item["score"] = match["score"] if match else None
+        item["rank"] = match["rank"] if match else None  # uncapped score, for sorting
         item["recommend"] = ("yes" if match["recommend"] else "no") if match else None
         item["reasons"] = match["reasons"] if match else None
         items.append(item)
 
     if sort == "match":
-        items.sort(key=lambda item: (-item["score"], item["name"].lower()))
+        items.sort(key=lambda item: (-item["rank"], item["name"].lower()))
     elif sort == "rating":
         items.sort(key=rating_order)
     else:

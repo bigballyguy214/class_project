@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { getJSON } from "../api";
-import { loadPrefs, savePrefs } from "../prefs";
+import { MULTI_FIELDS, PRIORITIES, PRIORITY_WORDS, loadPrefs, savePrefs } from "../prefs";
 import { go } from "../router";
-import ChipGroup from "../ui/ChipGroup";
+import ChipGroup, { MultiChipGroup } from "../ui/ChipGroup";
 import Segmented from "../ui/Segmented";
 import Skeleton from "../ui/Skeleton";
 import { ErrorNote } from "../ui/States";
@@ -13,8 +13,8 @@ import "./Preferences.css";
 const DEFAULTS = {
   age: 23,
   home_borough: "Manhattan",
-  primary_genre_pref: "Hip-Hop/R&B",
-  preferred_vibe: "High-energy dance floor",
+  primary_genre_pref: ["Hip-Hop/R&B"],
+  preferred_vibe: ["High-energy dance floor"],
   crowd_size_pref: "Medium (150-500)",
   nightly_budget: "$40-80",
   max_line_wait_min: 20,
@@ -34,14 +34,40 @@ function crowdHint(raw) {
 }
 export const lineText = (minutes) => `${minutes} min`;
 
-// Saved picks win, but only if they are still one of the allowed options.
+const DEFAULT_PRIORITIES = Object.fromEntries(PRIORITIES.map(({ key }) => [key, 1]));
+
+// Saved picks win, but only if they are still allowed options. Saved priorities fill in over the defaults.
 function startValues(choices) {
   const saved = loadPrefs();
   const values = {};
   for (const key of Object.keys(DEFAULTS)) {
-    values[key] = choices[key].includes(saved[key]) ? saved[key] : DEFAULTS[key];
+    if (MULTI_FIELDS.includes(key)) {
+      const kept = (saved[key] || []).filter((option) => choices[key].includes(option));
+      values[key] = kept.length ? kept : DEFAULTS[key];
+    } else {
+      values[key] = choices[key].includes(saved[key]) ? saved[key] : DEFAULTS[key];
+    }
   }
+  const priorities = { ...DEFAULT_PRIORITIES };
+  for (const { key } of PRIORITIES) {
+    if ([0, 1, 2].includes(saved.priorities?.[key])) priorities[key] = saved.priorities[key];
+  }
+  values.priorities = priorities;
   return values;
+}
+
+// "What matters most": one row per factor, Don't mind / Normal / Top.
+function PriorityRows({ value, onChange }) {
+  return (
+    <fieldset className="prefs-priorities">
+      <legend>What matters most to you?</legend>
+      <p className="field-hint">Top counts three times as much. Don't mind leaves it out of your match.</p>
+      {PRIORITIES.map(({ key, label }) => (
+        <Segmented key={key} label={label} options={[0, 1, 2]} value={value[key]}
+          onChange={(level) => onChange({ ...value, [key]: level })} format={(level) => PRIORITY_WORDS[level]} />
+      ))}
+    </fieldset>
+  );
 }
 
 function AgeStepper({ ages, value, onChange }) {
@@ -77,10 +103,10 @@ function PrefsForm({ choices }) {
   return (
     <form className="prefs-form" onSubmit={submit}>
       <div className="prefs-fields">
-        <ChipGroup label="Music you like" options={choices.primary_genre_pref} value={values.primary_genre_pref}
-          onChange={set("primary_genre_pref")} />
-        <ChipGroup label="Vibe" options={choices.preferred_vibe} value={values.preferred_vibe}
-          onChange={set("preferred_vibe")} />
+        <MultiChipGroup label="Music you like" options={choices.primary_genre_pref} value={values.primary_genre_pref}
+          onChange={set("primary_genre_pref")} min={1} hint="Pick as many as you like." />
+        <MultiChipGroup label="Vibe" options={choices.preferred_vibe} value={values.preferred_vibe}
+          onChange={set("preferred_vibe")} min={1} hint="Pick one or more." />
         <Segmented label="Crowd size" options={choices.crowd_size_pref} value={values.crowd_size_pref}
           onChange={set("crowd_size_pref")} format={crowdName} hint={crowdHint(values.crowd_size_pref)} />
         <Segmented label="Budget per person" options={budget} value={values.nightly_budget}
@@ -91,10 +117,11 @@ function PrefsForm({ choices }) {
         <ChipGroup label="Where are you coming from?" options={choices.home_borough} value={values.home_borough}
           onChange={set("home_borough")} />
         <AgeStepper ages={choices.age} value={values.age} onChange={set("age")} />
+        <PriorityRows value={values.priorities} onChange={set("priorities")} />
       </div>
       <div className="sticky-actions">
         <button type="submit" className="button button-primary">Show my night</button>
-        <button type="button" className="button button-text" onClick={() => setValues(DEFAULTS)}>
+        <button type="button" className="button button-text" onClick={() => setValues({ ...DEFAULTS, priorities: DEFAULT_PRIORITIES })}>
           Reset
         </button>
       </div>
@@ -107,7 +134,7 @@ export default function Preferences() {
   return (
     <div className="screen screen-narrow prefs-screen">
       <h1 className="page-title">Set the vibe</h1>
-      <p className="meta prefs-subtitle">7 quick picks. Change them any time.</p>
+      <p className="meta prefs-subtitle">7 quick picks, then what matters most. Change them any time.</p>
       {error && <ErrorNote message="We could not load the options." onRetry={retry} />}
       {loading && <div className="stack"><Skeleton height={44} /><Skeleton height={44} /><Skeleton height={44} /></div>}
       {data && <div className="prefs-card"><PrefsForm choices={data} /></div>}

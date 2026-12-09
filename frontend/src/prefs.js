@@ -1,11 +1,26 @@
-// The user's 7 preferences and scout name live in the browser, so there is no login.
+// The user's preferences, priorities and scout name live in the browser, so there is no login.
 const PREFS_KEY = "nightlife.prefs";
 const SCOUT_KEY = "nightlife.scout";
+const OWNER_KEYS = "nightlife.ownerKeys";
 
 export const PREF_FIELDS = [
   "age", "home_borough", "primary_genre_pref", "preferred_vibe",
   "crowd_size_pref", "nightly_budget", "max_line_wait_min",
 ];
+// Music and vibe hold one or more picks.
+export const MULTI_FIELDS = ["primary_genre_pref", "preferred_vibe"];
+
+// What the user can prioritize: the API parameter and how it reads on screen.
+export const PRIORITIES = [
+  { key: "music", param: "w_music", label: "Music" },
+  { key: "vibe", param: "w_vibe", label: "Vibe" },
+  { key: "crowd", param: "w_crowd", label: "Crowd size and age" },
+  { key: "price", param: "w_price", label: "Staying in budget" },
+  { key: "line", param: "w_line", label: "Short line" },
+  { key: "distance", param: "w_distance", label: "Close to me" },
+  { key: "rating", param: "w_rating", label: "Google rating" },
+];
+export const PRIORITY_WORDS = { 0: "Don't mind", 1: "Normal", 2: "Top" };
 
 function read(key) {
   try {
@@ -15,20 +30,42 @@ function read(key) {
   }
 }
 
-export function loadPrefs() {
-  return read(PREFS_KEY) || {};
-}
-
-export function savePrefs(prefs) {
+function write(key, value) {
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Private windows can block storage; the app still works for this visit.
   }
 }
 
+// Picks saved before music and vibe allowed several values hold a single string: wrap it in a list.
+export function loadPrefs() {
+  const saved = read(PREFS_KEY) || {};
+  for (const field of MULTI_FIELDS) {
+    if (typeof saved[field] === "string") saved[field] = [saved[field]];
+  }
+  return saved;
+}
+
+export function savePrefs(prefs) {
+  write(PREFS_KEY, prefs);
+}
+
 export function hasPrefs(prefs = loadPrefs()) {
-  return PREF_FIELDS.every((field) => prefs[field] !== undefined && prefs[field] !== "");
+  return PREF_FIELDS.every((field) => {
+    const value = prefs[field];
+    return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== "";
+  });
+}
+
+// The query parameters the API needs to score venues for this user: the 7 picks plus any priority that is not normal.
+export function prefsQuery(prefs = loadPrefs()) {
+  const query = Object.fromEntries(PREF_FIELDS.map((field) => [field, prefs[field]]));
+  const priorities = prefs.priorities || {};
+  for (const { key, param } of PRIORITIES) {
+    if (priorities[key] !== undefined && priorities[key] !== 1) query[param] = priorities[key];
+  }
+  return query;
 }
 
 export function loadScoutName() {
@@ -36,9 +73,20 @@ export function loadScoutName() {
 }
 
 export function saveScoutName(name) {
-  try {
-    localStorage.setItem(SCOUT_KEY, JSON.stringify(name));
-  } catch {
-    // See savePrefs.
-  }
+  write(SCOUT_KEY, name);
+}
+
+// Owner verification keys, one per venue this browser has claimed.
+export function ownerKey(osmId) {
+  return (read(OWNER_KEYS) || {})[osmId] || "";
+}
+
+export function saveOwnerKey(osmId, key) {
+  write(OWNER_KEYS, { ...(read(OWNER_KEYS) || {}), [osmId]: key });
+}
+
+export function forgetOwnerKey(osmId) {
+  const keys = read(OWNER_KEYS) || {};
+  delete keys[osmId];
+  write(OWNER_KEYS, keys);
 }

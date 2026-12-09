@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJSON } from "../api";
 import { price, titleCase } from "../format";
-import { PREF_FIELDS, hasPrefs, loadPrefs } from "../prefs";
+import { PRIORITIES, hasPrefs, loadPrefs, prefsQuery } from "../prefs";
 import { href } from "../router";
 import Icon from "../ui/Icon";
 import Reasons from "../ui/Reasons";
@@ -9,19 +9,22 @@ import ScoreBadge from "../ui/ScoreBadge";
 import Skeleton from "../ui/Skeleton";
 import { EmptyState, ErrorNote } from "../ui/States";
 import VenueCard from "../ui/VenueCard";
+import VenuePhoto from "../ui/VenuePhoto";
 import useLoad from "../ui/useLoad";
 import { lineText, rangeText } from "./Preferences";
 import "./Tonight.css";
 
-// "House/Techno, Chill lounge, $40 to $80, 20 min line, from Brooklyn"
+// "House/Techno or Disco/Funk, Chill lounge, $40 to $80, 20 min line, from Brooklyn · Top: Music"
 function summary(prefs) {
-  return [
-    prefs.primary_genre_pref,
-    prefs.preferred_vibe,
+  const text = [
+    prefs.primary_genre_pref.join(" or "),
+    prefs.preferred_vibe.join(" or "),
     rangeText(prefs.nightly_budget),
     `${lineText(prefs.max_line_wait_min)} line`,
     `from ${prefs.home_borough}`,
   ].join(", ");
+  const top = PRIORITIES.filter(({ key }) => prefs.priorities?.[key] === 2).map(({ label }) => label);
+  return top.length ? `${text} · Top: ${top.join(", ")}` : text;
 }
 
 // "Loud, but you can still talk" -> "Loud"; "Moderate noise" -> "Moderate"
@@ -54,6 +57,7 @@ function TopPick({ venue }) {
   const facts = factsFor(venue);
   return (
     <article className="card top-pick">
+      <VenuePhoto venue={venue} size="hero" />
       <div className="top-pick-head">
         <div>
           <h2 className="top-pick-name">{venue.name}</h2>
@@ -111,8 +115,7 @@ function PickSkeleton() {
 
 function Picks({ prefs }) {
   // fit=1 asks for venues that have the user's music or vibe and stay inside their budget and line limit.
-  const query = { fit: 1, limit: 3 };
-  for (const field of PREF_FIELDS) query[field] = prefs[field];
+  const query = { fit: 1, limit: 3, ...prefsQuery(prefs) };
   const { loading, error, data, retry } = useLoad(() => getJSON("/api/venues", query), [JSON.stringify(query)]);
   const showSkeleton = useAfterDelay(loading, 200);
 

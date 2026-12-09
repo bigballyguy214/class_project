@@ -12,7 +12,7 @@ export const ROUTES = [
   { path: "/browse", label: "Browse", tab: "search", Screen: Browse },
   { path: "/scout", label: "Scout", tab: "binoculars", Screen: Scout },
   { path: "/ranks", label: "Ranks", tab: "trophy", Screen: Leaderboard },
+  { path: "/owner", label: "Venues", tab: "store", Screen: Owner },
   { path: "/prefs", label: "Set the vibe", Screen: Preferences },
   { path: "/venue", label: "Venue", Screen: VenueProfile },
-  { path: "/owner", label: "For venues", Screen: Owner },
 ];

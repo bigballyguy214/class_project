@@ -5,19 +5,22 @@ async function read(response) {
   return data;
 }
 
-export function getJSON(path, params = {}) {
+// An array value becomes one parameter per item (?genre=A&genre=B).
+export function getJSON(path, params = {}, headers = {}) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "") query.set(key, value);
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined && item !== null && item !== "") query.append(key, item);
+    }
   }
   const text = query.toString();
-  return fetch(text ? `${path}?${text}` : path).then(read);
+  return fetch(text ? `${path}?${text}` : path, { headers }).then(read);
 }
 
-export function postJSON(path, body) {
+export function postJSON(path, body, headers = {}) {
   return fetch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   }).then(read);
 }

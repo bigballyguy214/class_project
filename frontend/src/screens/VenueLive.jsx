@@ -1,4 +1,5 @@
 import { getJSON } from "../api";
+import Icon from "../ui/Icon";
 import useLoad from "../ui/useLoad";
 import SampleTag from "./SampleTag";
 import "./VenueLive.css";
@@ -26,7 +27,11 @@ export function UpdateCard({ update }) {
   const until = ends.toLocaleString([], soon ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
     <div className="card live-card">
-      <p className="live-title">Owner update{update.is_demo && <SampleTag />}</p>
+      <p className="live-title">
+        Owner update
+        {update.verified && <span className="live-verified"><Icon name="badge" size={16} /> Verified</span>}
+        {update.is_demo && <SampleTag />}
+      </p>
       <p className="meta">Posted {ago(update.minutes_ago).toLowerCase()} · live until {until}</p>
       {update.cover_usd !== null && (
         <p className="row"><span>Cover</span><span>{coverText(update.cover_usd)}</span></p>

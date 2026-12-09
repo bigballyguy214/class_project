@@ -9,3 +9,5 @@
 .live-reports li:first-child { border-top: 0; padding-top: var(--s-1); }
 .live-reports p { margin: 0; }
 .live-reports .meta { margin-top: 2px; }
+
+.live-verified { display: inline-flex; align-items: center; gap: 2px; margin-left: var(--s-2); color: var(--good); font-size: var(--fs-13); font-weight: 600; vertical-align: middle; }

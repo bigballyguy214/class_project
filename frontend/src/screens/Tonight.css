@@ -104,3 +104,5 @@
     align-items: start;
   }
 }
+
+.top-pick .venue-photo-hero { margin-bottom: var(--s-4); }
